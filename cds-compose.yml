@@ -11,13 +11,15 @@ x-cds-env-meta:
     hint: 临时验收账号到期时间
 services:
   web:
-    image: ghcr.io/nickzhang2999-dev/bayer20261028-web:sha-${CDS_COMMIT_SHA}
-    working_dir: /app
+    image: ghcr.io/nickzhang2999-dev/bayer-workbench-runtime:sha-${CDS_COMMIT_SHA}
+    working_dir: /workspace
     ports: ['8080']
     environment:
       DATA_DIR: /data
+      APP_ROOT: /workspace
       COOKIE_SECURE: '1'
     volumes:
+      - ./:/workspace:ro
       - workbench-data:/data
     labels:
       cds.role: web
@@ -31,6 +33,6 @@ x-cds-deploy-modes:
     express:
       label: 极速版（CI 预构建）
       prebuilt: true
-      image: ghcr.io/nickzhang2999-dev/bayer20261028-web:sha-${CDS_COMMIT_SHA}
+      image: ghcr.io/nickzhang2999-dev/bayer-workbench-runtime:sha-${CDS_COMMIT_SHA}
 volumes:
   workbench-data:

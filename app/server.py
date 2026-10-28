@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit,unquote
 
-ROOT=Path(__file__).resolve().parent.parent
+ROOT=Path(os.environ.get('APP_ROOT',str(Path(__file__).resolve().parent.parent)))
 DATA=Path(os.environ.get('DATA_DIR',str(ROOT/'.cds/session/data')))
 DATA.mkdir(parents=True,exist_ok=True)
 DB=DATA/'workbench.sqlite3'
@@ -66,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path=='/healthz':return self.reply(200,{'ok':True})
         if path=='/login':
-            return self.reply(200,(ROOT/'app/login.html').read_bytes(),'text/html; charset=utf-8')
+            return self.reply(200,Path(__file__).with_name('login.html').read_bytes(),'text/html; charset=utf-8')
         session=self.session()
         if not session:
             if path.startswith('/api/'):return self.reply(401,{'error':'请先登录'})
