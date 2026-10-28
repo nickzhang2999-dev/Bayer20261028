@@ -16,10 +16,11 @@ services:
     ports: ['8080']
     environment:
       DATA_DIR: /data
-      APP_ROOT: /workspace
+      APP_ROOT: /site
       COOKIE_SECURE: '1'
     volumes:
       - /root/inernoro/prd_agent/.cds-worktrees/1dfb57daee7e/bayer-workbench-codex-cds-online-delivery:/workspace:ro
+      - /root/inernoro/prd_agent/.cds-worktrees/1dfb57daee7e/bayer-workbench-codex-cds-online-delivery:/site:ro
       - bayer-workbench-1dfb57daee7e-online-data:/data
     labels:
       cds.role: web
