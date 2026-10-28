@@ -81,6 +81,9 @@ class Handler(BaseHTTPRequestHandler):
         body=target.read_bytes();ctype=mimetypes.guess_type(str(target))[0] or 'application/octet-stream'
         if target.suffix=='.html':
             body=body.replace(b'<head>',b'<head><script src="/cloud-storage.js"></script>',1)
+            text=body.decode('utf-8')
+            for old,new in [('已保存到本地','已保存到在线工作台'),('数据保存在本机浏览器（localStorage）','数据保存在在线工作台'),('保存到本地','保存到在线工作台'),('本地数据已加载','在线数据已加载'),('客户版 · 本地版','客户版 · 在线版'),('当前本地数据','当前在线数据'),('本机存储','在线存储')]:text=text.replace(old,new)
+            body=text.encode('utf-8')
         self.reply(200,body,ctype+'; charset=utf-8' if ctype.startswith(('text/','application/javascript')) else ctype)
     def do_POST(self):
         path=urlsplit(self.path).path

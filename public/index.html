@@ -913,8 +913,10 @@ function saveLocalOnly(){
     // 同步写入共用本地库，避免刷新时旧版本覆盖刚保存的定稿。
     if(window.LocalStore && !CLOUD.suspend){
       const db = LocalStore.read();
-      db.project_state = [{id:1, doc:JSON.parse(JSON.stringify(state)), updated_at:new Date().toISOString()}];
-      LocalStore.write(db);
+      if(JSON.stringify(db.project_state[0]?.doc) !== JSON.stringify(state)){
+        db.project_state = [{id:1, doc:JSON.parse(JSON.stringify(state)), updated_at:new Date().toISOString()}];
+        LocalStore.write(db);
+      }
     }
   }catch(e){ console.error('日报保存失败',e); }
 }
