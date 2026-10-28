@@ -2,7 +2,17 @@
 (function(){
   let documents,csrf,failed=false;
   function request(method,body){const xhr=new XMLHttpRequest();xhr.open(method,'/api/state',false);if(body){xhr.setRequestHeader('Content-Type','application/json');xhr.setRequestHeader('X-CSRF-Token',csrf);}xhr.send(body?JSON.stringify(body):null);let result;try{result=JSON.parse(xhr.responseText)}catch(e){throw Error('在线保存服务暂不可用，请保留页面并稍后重试。')}if(xhr.status===401){location.replace('/login');throw Error('请重新登录')}if(xhr.status>=400)throw Error(result.error||'在线保存失败');return result;}
-  const initial=request('GET');documents=initial.documents;csrf=initial.csrf;
+  let initial;
+  try{initial=request('GET');}catch(err){
+    document.addEventListener('DOMContentLoaded',()=>{
+      const panel=document.createElement('main');panel.style.cssText='max-width:560px;margin:80px auto;padding:28px;font:16px/1.8 system-ui';
+      const h=document.createElement('h1');h.textContent='在线工作台暂时无法连接';
+      const p=document.createElement('p');p.textContent='为避免误以为内容已保存，当前已停止编辑。请恢复网络后重新打开页面。';
+      const b=document.createElement('button');b.textContent='重新连接';b.onclick=()=>location.reload();
+      panel.append(h,p,b);document.body.replaceChildren(panel);
+    });return;
+  }
+  documents=initial.documents;csrf=initial.csrf;
   let daily=JSON.stringify(documents.db.value.project_state[0]?.doc||{});
   function notify(message,error){let box=document.getElementById('onlineNotice');if(!box){box=document.createElement('div');box.id='onlineNotice';box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:10000;padding:10px 16px;border:1px solid #b9d8d1;border-radius:8px;background:#e6f3ed;color:#1b7a55;font:13px/1.6 system-ui;box-shadow:0 3px 20px #0001';document.body.appendChild(box);}box.textContent=message;box.style.background=error?'#fbeae6':'#e6f3ed';box.style.color=error?'#a8321f':'#1b7a55';}
   function failure(err){failed=true;const message=err.message; if(document.body)notify('保存未成功：'+message,true);else document.addEventListener('DOMContentLoaded',()=>notify('保存未成功：'+message,true));throw err;}
