@@ -1,0 +1,9 @@
+.git
+.agents
+.cds
+backups
+reference
+tests
+__pycache__
+*.png
+.env*

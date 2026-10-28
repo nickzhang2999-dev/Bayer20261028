@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拜耳项目 · 功能在线验收</title>
+<!-- 离线单文件版 · 不依赖任何外部文件与网络 · 2026-10-27 -->
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --line:#e4e9f0; --txt:#1f2d3d; --sub:#6b7a90;
+    --blue:#2563eb; --blue-bg:#eff4ff; --green:#16a34a; --green-bg:#eaf7ef;
+    --orange:#d97706; --orange-bg:#fdf3e3; --red:#dc2626; --gray-bg:#f1f4f8;
+    --radius:12px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--txt); font-size:14px; line-height:1.6;}
+  .wrap{max-width:1080px; margin:0 auto; padding:24px 20px 80px;}
+  /* 顶部 */
+  header.top{background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; border-radius:16px; padding:22px 26px; margin-bottom:20px;}
+  header.top h1{font-size:20px; font-weight:700;}
+  header.top .meta{font-size:12px; opacity:.85; margin-top:4px;}
+  .ov-progress{margin-top:14px;}
+  .ov-bar{height:10px; background:rgba(255,255,255,.25); border-radius:6px; overflow:hidden;}
+  .ov-bar>i{display:block; height:100%; background:#4ade80; border-radius:6px; transition:width .3s;}
+  .ov-text{font-size:12px; margin-top:6px; opacity:.95;}
+  .ok-banner{display:none; margin-top:12px; background:#16a34a; color:#fff; padding:10px 14px; border-radius:10px; font-weight:600; text-align:center;}
+  .ok-banner.show{display:block;}
+  /* 工具条 */
+  .toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px;}
+  .toolbar input[type=text]{flex:1; min-width:200px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:#fff;}
+  .btn{padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:13px; color:var(--txt);}
+  .btn:hover{border-color:var(--blue); color:var(--blue);}
+  .btn.primary{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .btn.primary:hover{opacity:.9; color:#fff;}
+  .btn.danger{color:var(--red);}
+  .btn.small{padding:4px 10px; font-size:12px;}
+  .saved-hint{font-size:12px; color:var(--green); opacity:0; transition:opacity .3s;}
+  .saved-hint.show{opacity:1;}
+  /* 主模块卡片 */
+  .mod-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px;}
+  .mod-card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; cursor:pointer; transition:box-shadow .2s;}
+  .mod-card:hover{box-shadow:0 4px 16px rgba(30,58,138,.10);}
+  .mod-card .name{font-size:16px; font-weight:700; display:flex; align-items:center; gap:8px;}
+  .mod-card .days{font-size:12px; color:var(--sub); font-weight:400; margin-left:auto;}
+  .mod-card .desc{font-size:12px; color:var(--sub); margin-top:4px; min-height:18px;}
+  .pbar{height:8px; background:var(--gray-bg); border-radius:5px; overflow:hidden; margin-top:12px;}
+  .pbar>i{display:block; height:100%; background:var(--green); border-radius:5px; transition:width .3s;}
+  .pstat{display:flex; justify-content:space-between; font-size:12px; color:var(--sub); margin-top:6px;}
+  .mod-foot{display:flex; justify-content:space-between; align-items:center; margin-top:10px;}
+  .confirm-line{margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); font-size:13px; display:flex; align-items:center; gap:8px;}
+  .confirm-line label{display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none;}
+  .confirm-line input{width:16px; height:16px; accent-color:var(--green);}
+  /* 徽标 */
+  .chip{display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:600;}
+  .chip.pass{background:var(--green-bg); color:var(--green);}
+  .chip.issue{background:var(--orange-bg); color:var(--orange);}
+  .chip.none{background:var(--gray-bg); color:var(--sub);}
+  .chip.done{background:var(--green-bg); color:var(--green);}
+  .chip.ing{background:var(--blue-bg); color:var(--blue);}
+  .chip.todo{background:var(--gray-bg); color:var(--sub);}
+  .chip.risk{background:#fdecec; color:var(--red);}
+  /* 明细页 */
+  .detail-head{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+  .detail-head h2{font-size:18px;}
+  .filters{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .filters select,.filters input{padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:13px;}
+  .item{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; margin-bottom:12px;}
+  .item.passed{border-left:4px solid var(--green);}
+  .item.issued{border-left:4px solid var(--orange);}
+  .item .row1{display:flex; align-items:flex-start; gap:10px; flex-wrap:wrap;}
+  .item .iname{font-weight:700; font-size:14px;}
+  .item .cat-tag{font-size:11px; color:var(--blue); background:var(--blue-bg); padding:1px 8px; border-radius:10px;}
+  .item .days-tag{font-size:11px; color:var(--sub); background:var(--gray-bg); padding:1px 8px; border-radius:10px;}
+  .item .row1 .right{margin-left:auto; display:flex; gap:8px; align-items:center;}
+  .item .desc{font-size:13px; color:#3b4a5f; margin-top:6px; white-space:pre-wrap;}
+  .kv{display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--sub);}
+  .kv b{color:#3b4a5f; font-weight:600;}
+  .fb{margin-top:8px; font-size:12px; background:var(--orange-bg); color:#7c4a03; padding:6px 10px; border-radius:8px; white-space:pre-wrap;}
+  .eng-line{margin-top:8px; font-size:12px; color:var(--sub);}
+  .eng-line b{color:var(--txt);}
+  /* 弹窗 */
+  .mask{display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:50; overflow:auto; padding:40px 16px;}
+  .mask.show{display:block;}
+  .modal{background:#fff; border-radius:14px; max-width:720px; margin:0 auto; padding:22px 24px;}
+  .modal h3{font-size:16px; margin-bottom:14px;}
+  .modal label{display:block; font-size:12px; color:var(--sub); margin:10px 0 4px;}
+  .modal input[type=text],.modal textarea,.modal select{width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:13px; font-family:inherit;}
+  .modal textarea{min-height:70px; resize:vertical;}
+  .modal .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .modal .acts{display:flex; justify-content:space-between; margin-top:18px;}
+  .modal .acts .l,.modal .acts .r{display:flex; gap:10px;}
+  .hint{font-size:12px; color:var(--sub); background:var(--blue-bg); border-radius:8px; padding:8px 12px; margin-bottom:14px;}
+  .empty{background:var(--card); border:1px dashed var(--line); border-radius:var(--radius); padding:30px; text-align:center; color:var(--sub);}
+  @media print{ .toolbar,.btn{display:none;} }
+</style>
+<script src="restore-data.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>拜耳项目 · 功能在线验收</h1>
+    <div class="meta">依据《2026年9月米多详细功能评估报价表》生成 · 5 个主项：接口集成 / 系统功能 / 报表 / 主数据 / 营销一期</div>
+    <div class="ov-progress">
+      <div class="ov-bar"><i id="ovBar" style="width:0%"></i></div>
+      <div class="ov-text" id="ovText"></div>
+    </div>
+    <div class="ok-banner" id="okBanner">🎉 五个主项均已验收确认 —— 项目验收通过（Project OK）</div>
+  </header>
+
+  <div id="mainView">
+    <div class="hint">验收流程：① 在主模块页点开某个主项 → 进入「详细内容」逐项验收（指定工程师、确认通过或提交异议反馈）→ ② 子项全部通过后回到本页勾选主项「验收完成」。原表内容如有不准确，可在每项「编辑」中在线修改；空缺信息已留白待补。</div>
+    <div class="mod-grid" id="modGrid"></div>
+  </div>
+
+  <div id="detailView" style="display:none">
+    <div class="detail-head">
+      <button class="btn" onclick="backToMain()">← 返回主模块</button>
+      <h2 id="dTitle"></h2>
+      <span id="dChip"></span>
+    </div>
+    <div class="filters">
+      <input type="text" id="fSearch" placeholder="搜索功能名称 / 需求说明…" oninput="renderItems()">
+      <select id="fStatus" onchange="renderItems()">
+        <option value="">全部状态</option>
+        <option value="none">未验收</option>
+        <option value="pass">验收通过</option>
+        <option value="issue">有异议 / 待反馈</option>
+      </select>
+      <select id="fEng" onchange="renderItems()"><option value="">全部工程师</option></select>
+      <button class="btn primary" onclick="addItem()">＋ 新增子项</button>
+    </div>
+    <div id="itemList"></div>
+  </div>
+
+  <div class="toolbar" style="margin-top:26px;">
+    <span class="saved-hint" id="savedHint">✓ 已自动保存</span>
+    <span style="flex:1"></span>
+    <button class="btn" onclick="exportData()">导出数据（JSON）</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">导入数据</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+    <button class="btn danger" onclick="resetData()">重置为初始数据</button>
+  </div>
+</div>
+
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBody"></div>
+</div>
+
+<script>
+/* ============ 初始数据（源自报价表，可在线编辑修正） ============ */
+const MODULES_INIT = [
+  {id:"m1", name:"接口集成", days:22, desc:"BZT / CSSI / GIO / 高德等外部接口对接", note:"", confirmed:false,
+   items:[
+    {cat:"接口集成",sub:"拜智通接口",name:"BZT返利数据",desc:"系统支持推送拜耳方指定的b端系统指定的活动数据用于公司商务政策计算（按照季度、支持剔除加企微红包金额）",freq:"每天凌晨1：00",std:"否",ev:"三方对接定制开发",days:"3",dep:"BZT/拜智通",src:"码上有礼一期功能（P0）",risk:""},
+    {cat:"接口集成",sub:"拜智通接口",name:"主数据对接",desc:"门店信息（后续门店认证米多从自己门店主数据查询绑定即可）\n人员角色等主数据\n产品主数据\n可以自动同步主数据，非手工添加",freq:"每天9：00-20：00，每一小时同步一次",std:"",ev:"",days:"7",dep:"",src:"",risk:""},
+    {cat:"接口集成",sub:"CSSI",name:"经销商主数据",desc:"同步经销商数据（全部）具体包括：可销售区域，可销售产品、支持ASO、EC等多渠道数据同步",freq:"",std:"",ev:"",days:"3",dep:"",src:"",risk:""},
+    {cat:"接口集成",sub:"拜智通接口",name:"码系统对接",desc:"对接码系统溯源信息。BZT查询渠道区分（溯源，拜乐惠扫一扫，开盖），可实现查询产品真伪&货物流向判断（窜货与否），配置抽奖产品判断逻辑后满足条件的产品即可抽奖\n对接码系统",freq:"实时",std:"否",ev:"三方对接定制开发",days:"5",dep:"未说明",src:"码上有礼一期功能（P0）",risk:""},
+    {cat:"接口集成",sub:"分身斧信息校验",name:"查询用户扫码，抽奖，中奖结果",desc:"灵活的查询接口，接收手机号及所需返回的字段列表，返回该用户在指定活动、时间范围内的相应数据记录。\n接口文档输出\n接口联调",freq:"实时",std:"否",ev:"三方对接定制开发",days:"1",dep:"未说明",src:"码上有礼一期功能（P0）",risk:""},
+    {cat:"接口集成",sub:"GIO系统",name:"扫码表、中奖表、窜货记录表，用户表推送",desc:"数据记录，推增量数据。",freq:"每天凌晨1：00",std:"否",ev:"三方对接定制开发",days:"3",dep:"拜耳数据平台/第三方分析平台",src:"码上有礼一期功能（P0）",risk:""},
+    {cat:"接口集成",sub:"门店认证",name:"高德API（地址匹配）",desc:"通过高德API自动匹配地址，比如输入“老张”，匹配“老张便利店”对应的高德基础信息带出来，不需要业务员审核",freq:"实时",std:"是",ev:"三方对接定制开发/需要单独收取高德售点匹配费用：0.3元/次",days:"0",dep:"BZT/拜智通；高德地图/LBS",src:"码上有礼二期功能（P1）",risk:""},
+    {cat:"接口集成",sub:"门店认证",name:"高德API（经纬度匹配）",desc:"通过门店地址匹配高德地图经纬度",freq:"实时",std:"是",ev:"三方对接定制开发",days:"0",dep:"BZT/拜智通；高德地图/LBS",src:"码上有礼二期功能（P1）",risk:""},
+    {cat:"埋点",sub:"数据埋点同步",name:"数据埋点同步",desc:"系统支持记录各个页面以及按钮点击动作进行埋点记录并按第三方提供的埋点对接方式推送拜耳要求的数据内容给第三方包含但不限于CDP、BI等系统（不额外收费）",freq:"",std:"否",ev:"三方对接须开发",days:"待定",dep:"",src:"埋点",risk:""}
+   ]},
+  {id:"m2", name:"系统功能", days:43, desc:"扫一扫定制、门店管理、出资账户、码管理、消息中心等（含一期 P0 与二期 P1）", note:"", confirmed:false, items:[]},
+  {id:"m3", name:"报表", days:0, desc:"米多标准功能（报价表人天 0，无定制明细，如后续有明细可在下方新增）", note:"", confirmed:false, items:[]},
+  {id:"m4", name:"主数据", days:0, desc:"米多标准功能（报价表人天 0，无定制明细，如后续有明细可在下方新增）", note:"", confirmed:false, items:[]},
+  {id:"m5", name:"营销一期", days:104, desc:"人群包 / 营销规则中心 / 事件中心 / 奖励中心 / 消息中心（除营销二期以外全部功能）", note:"", confirmed:false, items:[]}
+];
+
+/* 系统功能明细（源表两个区块，空行已剔除；重复行按原样保留，可在线删除） */
+const SYS_ITEMS = [
+["扫一扫定制","页面展示内容","根据不同产品/地区，页面展示产品信息字段可自定义","","否","", "20","","",""],
+["扫一扫定制","通码管理","创建某个范围内的通码，可控制消费者进店的LBS距离、门店是否拜智通门店。支持新建、编辑、查看详情、删除、搜索","","","","","","",""],
+["扫一扫定制","扫码次数","规定某些产品可展示扫码查询次数，超过5次提醒谨防假冒信息（查询次数判断更新为依据接口返回），查询提醒次数可配置","","","","","","",""],
+["扫一扫定制","二级窜货提醒","规定除KA渠道产品外，其他所有产品在扫码时判断是否存在地区之间的窜货，存在将弹窗警示","","","","","","",""],
+["扫一扫定制","兼容多渠道扫码","兼容微信","","","","","","",""],
+["扫一扫定制","后台报表","溯源查询记录报表，需要记录窜货判断、扫码次数、箱码、瓶码、产品、SCP、门店、用户的全部信息","","","","","","",""],
+["活动规则","窜货白名单","活动设定经销商池子白名单，经销商直接允许窜货","","否","","5","","",""],
+["门店管理","门店入驻激活","系统支持门店入驻激活，1、校验b端系统门店2、校验地图信息3、新增门店，支持1个店主有多家门店","是","","","","","",""],
+["门店管理","门店入驻类型（BZT/非BZT）","系统支持对接BZT的B端门店数据，通过接口自动获取门店店主信息\n针对非BZT门店，需要通过业务员邀请途径完成认证","是","前面接口对接已同步BZT门店","","","","",""],
+["门店管理","门店入驻验真","系统支持对门店的验真校验","是","需收取第三方高德地图接口调用费用","","","","",""],
+["门店管理","门店审核","门店审核主要是管理员对业务员小程序端创建的门店信息进行审核操作","是","","","","","",""],
+["门店管理","门店管理","门店管理主要是管理员对门店信息进行查看管理，系统功能包含：门店导入、门店导出、修改名店信息、删除门店信息，需要按照地址生成经纬度","是","","","","","",""],
+["出资账户管理","品牌方及经销商的账户管理","经销商做活动，作为活动的付款账户\n支持手工添加和批量导入这两种方式添加，同时支持查询、编辑、删除、转账（账户之间转账）、充值等功能（账户编码、账户名称为唯一标识）","否","","10","","","",""],
+["出资账户管理","商户号接入","商户号接入到第三方营销系统进行奖励发放。","","","","","","",""],
+["出资账户管理","资金隔离","对接同一个商户号，不同出资方资金隔离管理。","","","","","","",""],
+["出资账户管理","维护账户与经销商的关系","支持手工添加、批量删除、移除、查询等功能（一个账户可绑定多个经销商，不支持一个经销商多个账户）","","","","","","",""],
+["出资账户管理","企业账户交易流水记录查询","支持查询活动耗用金额、充值金额类型的交易明细、支持导出。","","","","","","",""],
+["出资账户管理","查询按比例出资的活动出资明细","可查询活动每笔订单对应的出资方和出资比例明细","","","","","","",""],
+["出资账户管理","出资类型灵活配置","支持根据产品流向、活动出资方比例灵活配置；支持一个活动单一账户100%出资；支持一个出资方对应多个活动出资；支持一个活动多个出资方按比例出资；支持一个活动，一个出资方支持部分SCP按流向出资，支持部分SCP按比例出资","","","","","","",""],
+["出资账户管理","预警管理","针对各出资账户的费用预算的预警机制进行配置可通过邮件通知、短信通知、企微通知进行发送。（低于5000元每天提醒）。","是","","","","","",""],
+["轮播管理","维护轮播信息","支持手动添加轮播信息，提供编辑、删除功能（一个应用支持多个轮播图，根据规则匹配）\n适用自定义小程序/H5端展示轮播图的位置以及跳转路径、规则等","是","","","","","",""],
+["用户管理","用户角色管理","用户管理主要是对可进入系统的用户进行管理，系统功能包含：新增、编辑、删除用户，进行角色分配，关联人员所属部门","是","","","","","",""],
+["用户管理","用户角色管理","不同账号不同身份（农户、店主、销售等）统一管理","是","","","","","",""],
+["小程序登录","微信手机号快捷登录","针对已经注册的用户可以进行微信号快捷登录","是","","","","","",""],
+["小程序登录","短信验证登录","针对已经注册的用户可以进项手机号登录","是","","","","","",""],
+["小程序登录","新用户注册","针对没有注册的用户可以进行手机号注册","是","","","","","",""],
+["小程序装修","模版装修","支持组件化灵活自定义装修，支持根据不同区域配置不同模板，千区千面","部分支持","","6","","","",""],
+["跳转三方小程序","跳转三方小程序","1. 后台支持活动配置跳转小程序的appId与对应的跳转路径，后端接口返回增加跳转小程序的appId与对应的跳转路径，前端根据配置动态决定是否展示相应按钮及跳转目标\n2. 针对配置的活动编号，将抽奖结果页的“更多活动”（文案待定）按钮的跳转路径，替换为活动供应商提供的小程序路径，根据此活动是否配置跳转小程序appId以及跳转路径判断。\n3. 如已配置，点击按钮时，需合并“领奖”与“跳转”两个动作。","是","","","","","",""],
+["弹框管理","维护弹框信息","适用自定义小程序/H5端弹窗展示的规则和文案内容，不需要发版更新","是","","","","","",""],
+["角色管理","角色管理","角色管理主要是针对企业内不同人员所属的不同角色以及不同角色所拥有的权限进行管理。系统功能包含：添加、修改、删除角色信息，关联角色所属部门，对不同角色进行权限分配管理，对访问资源、按钮、菜单的控制","是","","","","","",""],
+["码管理（二期）","码规则管理","码规则管理提供码规则的添加、修改、启用操作。可以通过编码、名称查询码规则。\n可以设置码规则里的码段，码可以按含义分解成多个段，每一段称为码段。码段提供了固定文本、流水号、随机数、任务、产品、产线、日期等多种生成方式。","是","","","","","",""],
+["码管理（二期）","申请配置","生成码时需要遵守的申请配置，可以分别为各类唯一码设置申请配置，在码生成相关业务有变更时可以新建申请配置以适应新业务。系统提供申请配置的新建、修改、停用/启用功能。赋码系统、第三方系统申请码时，可以为其设置独立的申请配置。\n可配置信息包括：关联产品、默认按产品包装比例申请码、码冗余比例、码文件包含头信息、文件数量设置、最大可下载次数、码包解压密码、生成方式、包装单位、明码规则、明码域名、明暗码对应关系保存到系统、暗码域名、生成明码文件、生成码包流水号、码申请审批、码包接收人、码包下载验证码接收人、接收方式、解压密码接收人。","是","","","","","",""],
+["码管理（二期）","追溯码申请","追溯码申请功能包括追溯码码申请、审核、码下载、申请信息查询。\n申请追溯码时，需要填写的信息包括申请企业、产品名称、包材厂商、是否按产品包装比例生成码、包装比例\\包装级数、最大级别码数量\\码数量。\n如果按照包装比例生成码，系统依据包装比例、最大码级别数量生成追溯码文件；\n如果不按照包装比列生成码，需要设定包装级数及对应包装级数的码数量后，生成追溯码文件。\n码申请后是否需要审核后才能下载，可以通过系统设置来确定。\n追溯码一次最多申请一千万。","是","","","","","",""],
+["码管理（二期）","追溯码下载记录","查询条件：申请单号、下载日期范围、申请企业名称、产品名称；\n查询内容：申请码单号、申请企业名称、产品名称、包材企业名称、申请码数量、下载人、IP地址、下载时间。","是","","","","","",""],
+["码管理（二期）","追溯码激活","手工激活溯源码，提供追溯码的激活、停用、激活记录、查询功能。","是","","","","","",""],
+["码管理（二期）","包材营销码激活","码印刷采集后使用该模块完成采集数据上传、激活。选择码申请单后，导入对应的码采集数据，通过数据校验后可激活导入的码数据。","是","","","","","",""],
+["码管理（二期）","内外码关联上传定制","盖厂关联数据回传格式调整","是","","","","","",""],
+["合规隐私","用户协议上传","用于上传更新用户隐私协议内容","部分支持","","2","","","",""],
+["合规隐私","用户协议上传","小程序展示用户隐私协议，可随时查看","是","","","","","",""],
+["码管理","包材营销码激活","码印刷采集后使用该模块完成采集数据上传、激活。选择码申请单后，导入对应的码采集数据，通过数据校验后可激活导入的码数据。","是","需要单独购买米多码中台产品（IMP），本期不是对接BZT吗，这些功能应该是属于BZT？","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["码管理","内外码关联上传定制","盖厂关联数据回传格式调整","是","需要单独购买米多码中台产品（IMP），本期不是对接BZT吗，这些功能应该是属于BZT？","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["用户管理","/","用户管理主要是对可进入系统的用户进行管理，系统功能包含：新增、编辑、删除用户，进行角色分配，关联人员所属部门。","否","免费共研","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["用户管理","用户角色管理","不同账号不同身份（农户、店主、销售等）统一管理","否","免费共研","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["小程序登录","微信手机号快捷登录","针对已经注册的用户可以进行微信号快捷登录","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["小程序登录","短信验证登录","针对已经注册的用户可以进项手机号登录","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["小程序登录","新用户注册","针对没有注册的用户可以进行手机号注册","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["菜单管理（目录管理）","/","菜单管理主要方便管理员对系统显示菜单名称、图标，以及菜单顺序进行管理，主要功能包含：新增、修改、删除。","否","需开发适配","2","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["角色管理","/","角色管理主要是针对企业内不同人员所属的不同角色以及不同角色所拥有的权限进行管理。系统功能包含：添加、修改、删除角色信息，关联角色所属部门，对不同角色进行权限分配管理，对访问资源、按钮、菜单的控制。","否","免费共研","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["部门管理","/","部门管理主要是对不同部门组织机构维护，包括新增、编辑、启用、停用、删除、排序六个功能点。","否","免费共研","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["字典管理（元数据）","/","字典管理主要是针对不同模块共用的字段信息进行统一维护，方便管理员进行管理，系统主要功能包含：新增、修改、删除、导出四个功能点。","否","需开发适配","2","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["资金（财务）管理","资金流水","按活动统计每日红包发放金额、发放笔数，可查看详情并导出明细数据，对于发放失败的数据，可进行补发。对接同一个商户号，不同出资方资金隔离管理。","否","需开发适配","","微信支付/商户号","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["资金（财务）管理","资金账单","便于管理员查看账户每日收入、支出金额、日终金额，可下载账单，查看详情。","否","需开发适配","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["资金（财务）管理","充值明细","针对品牌账户每次充值记录进行查看","否","需开发适配","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["资金（财务）管理","发放异常记录","记录用户扫码中奖后的异常发放记录，活动名称、错误描述，转账状态等信息并可以重新补发奖品。","否","需开发适配","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["商户号接入","/","商户号接入到第三方营销系统进行奖励发放","是","","","微信支付/商户号","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["用户协议","用户协议上传","用于上传更新用户隐私协议内容（非微信源生协议）","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["用户协议","用户协议展示","小程序展示用户隐私协议（支持自定义隐私协议的内容查看）","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["弹窗管理","维护弹框信息","适用自定义小程序/H5端弹窗展示的规则和文案内容，不需要发版更新","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["出资账户管理","品牌方及经销商的账户管理","经销商做活动，作为活动的付款账户\n支持手工添加和批量导入这两种方式添加，同时支持查询、编辑、删除、转账（账户之间转账）、充值等功能（账户编码、账户名称为唯一标识）","否","需开发适配","10","未说明","码上有礼一期功能（P0）","高：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["出资账户管理","维护账户与经销商的关系","支持手工添加、批量删除、移除、查询等功能（一个账户可绑定多个经销商，不支持一个经销商多个账户）","否","需开发适配","10","未说明","码上有礼一期功能（P0）","高：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["出资账户管理","企业账户交易流水记录查询","支持查询活动耗用金额、充值金额类型的交易明细、支持导出","是","需开发适配","10","未说明","码上有礼一期功能（P0）","高：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["出资账户管理","查询按比例出资的活动出资明细","可查询活动每笔订单对应的出资方和出资比例明细","否","需开发适配","10","未说明","码上有礼一期功能（P0）","高：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["C端营销数据","查询扫码记录","支持用户：企业用户监测查询扫码记录\n支持条件：支持导出、查询、码占用查询等功能","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["C端营销数据","查询抽奖记录","支持用户：企业用户监测查询抽奖记录\n支持条件：支持导出、查询、导出（包含奖品）等功能（参与活动的有效码营销码，包含中、未中的记录）","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["C端营销数据","查询中奖记录","支持用户：企业用户监测查询中奖记录\n支持条件：支持导出、查询等功能（仅包含中奖的记录）","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["C端营销数据","查询提现记录","支持用户：企业用户监测查询提现记录\n支持条件：支持导出、查询等功能","是","","","微信支付/商户号","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["C端营销数据","查询实物券核销记录","支持用户：企业用户监测查询实物券核销记录\n支持条件：支持导出、查询等功能（实物券核销的记录）","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["消费者管理","维护消费者信息","支持用户：企业用户运维消费者用户\n支持条件：支持批量停用/恢复消费者用户\n适用场景：适用管理消费者是否可以登陆小程序/H5","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["","消息预警","账户金额变动通知\n账户余额不足提醒by活动（五千以下每日）","","","","未说明","码上有礼一期功能（P0）","高：无可执行提供路径，需决定取消、替代或要求供应商重新响应。"],
+["预警管理","预警管理","针对窜货、奖励发放、费用预算的预警机制进行配置可通过邮件通知、短信通知、企微通知进行发送。（可以根据扫码情况计算剩余金额可消耗天数，不足时预警）","否","免费共研","","微盛/企业微信","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["预警管理","预警记录","针对每次预警的数据进行记录，成功、失败都记录","否","免费共研","","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["新运营需求","隐私声明需求","拜乐惠+小程序增加隐私声明入口","否","定制需求","2","未说明","码上有礼一期功能（P0）","高：无可执行提供路径，需决定取消、替代或要求供应商重新响应。"],
+["运营需求","手机号获取组件","每1万次300元，在微信小程序后台购买手机号获取组件，要用实时组件，1万次400元","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["小程序端","小程序端","小程序端销售、店主、农户集成（共用一个小程序）以及相关页面开发","否","定制开发","5","未说明","码上有礼一期功能（P0）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["前期活动配置","前期活动配置","前期系统上线可免费6个月（半年）活动配置服务及月度数据简报，上线6个月（半年）后按照运营合同收费","否","代运营","","未说明","码上有礼一期功能（P0）","高：无可执行提供路径，需决定取消、替代或要求供应商重新响应。"],
+["系统运维服务","系统运维服务","系统运维服务","是","","","未说明","码上有礼一期功能（P0）","低：需按详细需求和边界条件完成UAT，不能仅以「是」关闭。"],
+["终端管理","终端门店管理增加\"门店码转换通码\"选项","2. 终端门店管理增加“门店码转换通码”选项","否","定制开发","5","未说明","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["终端管理","终端门店管理增加\"门店码转换通码\"选项","3. 操作日志查询接口，查询选项状态的变更历史记录","否","定制开发","5","未说明","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["消费者管理","维护标签信息","当前只能单个标签应用，活动参与人群、中奖人群（什么标签中什么奖）没有防呆机制，活动人群ABC，大奖EFG，配置的时候没有提示，没人能中大奖。支持用户：企业用户运维消费者标签\n支持条件：支持手动添加标签分组、手动新增标签、编辑、停用标签，支持设置标签类型：扫码次数、扫码间隔、连续号段扫码、间隔天数、任务奖品中奖状态类型（是否中奖？这个有，已领奖未兑奖等等）（标签不限制消费操作，只是给用户打上标记）\n适用场景：检测码包泄露、分析消费者使用的数据等，可根据数据分析进行开展活动等","否","部分不满足，可免费共研","","未说明","码上有礼二期功能（P1）","中：标准产品状态或实现范围未说明，需供应商补证。"],
+["消息中心管理","消息发送方式维护模块","支持用户：企业用户运维设置消息\n支持条件：支持手动设置发送消息设置，包括消息的接收方式和接收人，接收方式包括短信、邮件、接口推送，接收人可以为当前登录用户，也可以指定其他的系统用户，验证码发送至设定用户在用户管理中填写的邮箱，支持启用、停用、查询功能","是","部分不满足，可免费共研","","未说明","码上有礼二期功能（P1）","高：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["消息中心管理","设置内容","支持消息设置内容：\n消费者扫未激活暗码预警\n窜货稽查预警\n产线重码预警\n关联关系解析失败预警\n入出库解析失败预警\n生码超时预警\n产线异常信息预警\n实物奖品发货通知\n奖品未领取通知\n告警通知\n陈列活动任务通知\n陈列活动任务审批通知\n陈列活动任务审批结果通知\n设备采集率预警\n分享礼金激活通知\n登录密码重置短信消息","是","部分不满足，可免费共研","","未说明","码上有礼二期功能（P1）","中：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["消息中心管理","平台消息通知管理模块","支持用户：企业用户运维查询消息\n支持条件：支持手动添加发送平台消息、可以设置启用时间（不支持推送给单个用户平台消息），可在系统后台或者小程序中的消息中查看手动推送的消息","是","部分不满足，可免费共研","","未说明","码上有礼二期功能（P1）","中：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["消息中心管理","消息发送成功记录查询模块","支持用户：企业用户查询消息推送成功的数据\n支持条件：支持查询消息发送成功的记录，系统自动保存全部消息发送记录，记录的内容包括消息类型、发送方式、收件人、发送时间，消息类型包括“消息设置”中维护的全部信息。","是","部分不满足，可免费共研","","未说明","码上有礼二期功能（P1）","中：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["消息中心管理","消息发送失败记录查询模块","支持用户：企业用户查询消息推送未成功的数据\n支持条件：支持查询消息未发送成功的记录，系统自动保存全部消息未发送成功记录，记录的内容包括消息类型、发送方式、收件人、发送时间、失败原因，消息类型包括“消息设置”中维护的全部信息。","是","部分不满足，可免费共研","","未说明","码上有礼二期功能（P1）","中：现成能力仅覆盖部分子要求，需拆分剩余差距和验收。"],
+["门店认证","门店专属海报升级兼容区域活动","扫门店海报码可展示门店活动和区域活动，并可参加活动（活动海报可通过开发人员配置不同的样式，不同活动可配置不同的海报，门店海报=活动海报，但门店下有多个活动时，门店海报将从活动海报中随机挑选1张进行下载；活动码与活动码、门店码之间一致，都是带门店参数的统一码）","否","三方对接定制开发","12","BZT/拜智通","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["门店认证","门店专属页面升级兼容区域活动","扫门店码可展示门店活动和区域活动，并可参加活动","否","三方对接定制开发","12","BZT/拜智通","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["门店认证","通码匹配的门店页面升级兼容区域活动","扫通码默认展示最近门店，码可展示门店活动和区域活动","否","三方对接定制开发","12","BZT/拜智通","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["门店认证","调整非拜智通门店注册认证流程","隐藏非BZT门店认证流程\n增加非BZT门店认证海报页(固定页面，由背景图和按钮组成 - BZT小程序跳转按钮、返回活动首页按钮)","否","三方对接定制开发","12","BZT/拜智通","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["门店认证","区域活动数据兼容","区域活动用户参与的（扫码，领奖，抽奖）是需要带上对应的门店信息","否","三方对接定制开发","12","BZT/拜智通","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["门店认证","门店入驻激活","系统支持门店入驻激活，1、校验b端系统门店2、校验地图信息3、新增门店，支持1个店主有多家门店","否","三方对接定制开发","","BZT/拜智通；高德地图/LBS","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"],
+["门店认证","门店入驻验真","系统支持对门店的验真校验","否","三方对接定制开发","","BZT/拜智通","码上有礼二期功能（P1）","高：当前标准能力不覆盖，需确认开发/共研/另购范围、人天、排期与验收。"]
+];
+
+/* 营销一期明细：汇总项 + 从「详细评估」拆出的可验收子项 */
+const MKT_ITEMS = [
+["一期场景支持","一期场景支持（汇总）","码上有礼、分享有礼、线上发券线下核销、老带新、复购、多任务奖励（前置/后置）、集卡牌、抽奖、总经销活动、专题活动","","部分支持","汇总项，不需要评估","","","",""],
+["二期场景支持","二期场景支持（汇总）","BC联动、大农户扫箱码、递增递减、AI审核、多主体视频分享管理","","部分支持","汇总项，不需要评估","","","",""],
+["人群包","人群包","定位：统一管理「对谁做」，为活动圈选、差异化开奖、精准触达提供人群判定服务。含用户主档（OneID）、标签管理（条件标签/手动标签）、群组管理（会员群组/智能群组/静态人群包）、活动引用（参与人群圈选/中奖人群圈选/人群防呆校验）、特殊人群（大农户白名单/KOC）、数据服务（群组人数展示、人群判定API）。详见原表。","","部分支持","1、条件标签属于标准产品迭代；2、人群防呆校验属于标准产品迭代","","","",""],
+["营销规则中心","专题页","专题页开发（规则中心·详细评估第1项）","","部分支持","规则中心评估项","12","","",""],
+["营销规则中心","出资方式","每个活动支持配置出资方式（规则中心·详细评估第2项）","","部分支持","规则中心评估项","5","","",""],
+["营销规则中心","自动抽奖设置","自动抽奖设置（规则中心·详细评估第3项）","","部分支持","规则中心评估项","2","","",""],
+["营销规则中心","组合抽奖","组合抽奖（规则中心·详细评估第4项）","","部分支持","规则中心评估项","8","","",""],
+["营销规则中心","分享有礼（梯度，每活动）","分享有礼（梯度，每活动）（规则中心·详细评估第5项）","","部分支持","规则中心评估项","7","","",""],
+["营销规则中心","加企微领奖（领奖前/后+LBS）","加企微领奖（领奖前/后+LBS）（规则中心·详细评估第6项）","","部分支持","规则中心评估项","10","","",""],
+["营销规则中心","复购激励金","复购激励金（支持所有类型奖品待解锁）（规则中心·详细评估第7项）","","部分支持","规则中心评估项","8","","",""],
+["营销规则中心","多任务激励（视频号直播）","多任务激励（视频号直播）（规则中心·详细评估第8项）","","部分支持","规则中心评估项","4","","",""],
+["营销规则中心","大农户箱码活动","大农户箱码活动（规则中心·详细评估第9项）","","部分支持","规则中心评估项","5","","",""],
+["营销规则中心","溯源页面自定义","溯源页面自定义（规则中心·详细评估第10项）","","部分支持","规则中心评估项","10","","",""],
+["营销规则中心","临期产品设置","龄期产品设置（规则中心·详细评估第11项，原文如此）","","部分支持","规则中心评估项","3","","",""],
+["营销规则中心","参会有礼（一期）","参会有礼（一期）（规则中心·详细评估第12项）","","部分支持","规则中心评估项","8","","",""],
+["营销规则中心","示范有礼","示范有礼（规则中心·详细评估第13项）","","部分支持","规则中心评估项","4","","",""],
+["营销规则中心","照片AI自动审核","照片AI自动审核（按调用次数收费）（规则中心·详细评估第14项）","","部分支持","规则中心评估项","","","",""],
+["营销规则中心","内容合规审核","内容合规审核（按调用次数收费）（规则中心·详细评估第15项）","","部分支持","规则中心评估项","","","",""],
+["事件中心","异常扫码功能","异常扫码功能（事件中心·详细评估第1项）","","否","事件中心评估项","4","","",""],
+["事件中心","线上发券线下核销","线上发券线下核销按标准流程（事件中心·详细评估第2项）","","否","事件中心评估项","","","",""],
+["事件中心","集卡牌","集卡牌按标准功能（事件中心·详细评估第3项）","","否","事件中心评估项","","","",""],
+["事件中心","业务员活动申请","业务员活动申请（事件中心·详细评估第4项）","","否","事件中心评估项","8","","",""],
+["事件中心","分享有礼","分享有礼（事件中心·详细评估第5项）","","否","事件中心评估项","5","","",""],
+["事件中心","参会有礼（一期）","参会有礼（一期）（事件中心·详细评估第6项）","","否","事件中心评估项","2","","",""],
+["事件中心","示范有礼","示范有礼（事件中心·详细评估第7项）","","否","事件中心评估项","8","","",""],
+["事件中心","达人内容营销","达人内容营销（事件中心·详细评估第8项）","","否","事件中心评估项","18","","",""],
+["事件中心","看视频有礼","看视频有礼（事件中心·详细评估第9项）","","否","事件中心评估项","8","","",""],
+["事件中心","多主体视频分享管理（二期）","多主体视频分享管理（二期）（事件中心·详细评估第10项）","","否","事件中心评估项","13","","",""],
+["奖励中心","膨胀金","膨胀金（奖励中心·详细评估第1项）","","部分支持","奖励中心评估项","5","","",""],
+["奖励中心","抽奖机会进入自动抽卡（可配置）","抽奖机会进入自动抽卡（可配置）（奖励中心·详细评估第2项）","","部分支持","奖励中心评估项","3","","",""],
+["奖励中心","手工发券多张","支持手工发券能发多张（奖励中心·详细评估第3项）","","部分支持","奖励中心评估项","2","","",""],
+["消息中心","消息中心","定位：统一管理「怎么告知」，承接用户触达、运营通知和系统预警。含模板与设置、用户触达（小程序/短信/公众号/企微）、运营通知、预警通知、发送管理与集成。详见原表。","","部分支持","","","","",""]
+];
+
+function buildInit(){
+  const mods = JSON.parse(JSON.stringify(MODULES_INIT));
+  let uid = 1;
+  const mk = (a, cols) => {
+    // cols: [sub,name,desc,std,ev,days,dep,src,risk] for SYS; [sub,name,desc,freq,std,ev,days,dep,src,risk] otherwise
+    const it = {id:"i"+(uid++), engineer:"", status:"none", feedback:"", ts:""};
+    if(cols===11){ [it.cat,it.sub,it.name,it.desc,it.freq,it.std,it.ev,it.days,it.dep,it.src,it.risk]=a; }
+    else { [it.sub,it.name,it.desc,it.freq,it.std,it.ev,it.days,it.dep,it.src,it.risk]=a; it.cat=""; }
+    return it;
+  };
+  // 接口集成已内联; 系统功能
+  const m2 = mods.find(m=>m.id==="m2");
+  SYS_ITEMS.forEach(a=>m2.items.push(mk(a,10)));
+  const m5 = mods.find(m=>m.id==="m5");
+  MKT_ITEMS.forEach(a=>m5.items.push(mk(a,10)));
+  // 规范化：补齐 id 与验收字段
+  mods.forEach(m=>m.items.forEach(it=>{
+    if(!it.id) it.id = "i"+(uid++);
+    if(it.engineer===undefined) it.engineer="";
+    if(!it.status) it.status="none";
+    if(it.feedback===undefined) it.feedback="";
+    if(it.ts===undefined) it.ts="";
+  }));
+  return mods;
+}
+
+/* ============ 状态与持久化 ============ */
+const LS_KEY = "bayer_acceptance_v1";
+let DATA = null;
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ DATA = JSON.parse(raw); return; }
+  }catch(e){}
+  DATA = {modules: buildInit(), savedAt:""};
+}
+let saveTimer=null;
+function save(){
+  DATA.savedAt = new Date().toLocaleString("zh-CN");
+  localStorage.setItem(LS_KEY, JSON.stringify(DATA));
+  const h = document.getElementById("savedHint");
+  h.classList.add("show");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>h.classList.remove("show"), 1500);
+}
+function findMod(id){ return DATA.modules.find(m=>m.id===id); }
+let curMod = null;
+
+/* ============ 渲染：主模块页 ============ */
+function modStat(m){
+  const total = m.items.length;
+  const pass = m.items.filter(i=>i.status==="pass").length;
+  const issue = m.items.filter(i=>i.status==="issue").length;
+  return {total, pass, issue};
+}
+function renderMain(){
+  const grid = document.getElementById("modGrid");
+  grid.innerHTML = "";
+  DATA.modules.forEach(m=>{
+    const s = modStat(m);
+    const pct = s.total? Math.round(s.pass/s.total*100) : (m.confirmed?100:0);
+    let chip = `<span class="chip todo">未开始</span>`;
+    if(m.confirmed) chip = `<span class="chip done">✔ 验收完成</span>`;
+    else if(s.total===0) chip = `<span class="chip todo">待确认</span>`;
+    else if(s.pass===s.total) chip = `<span class="chip ing">子项全部通过 · 待主项确认</span>`;
+    else if(s.pass>0 || s.issue>0) chip = `<span class="chip ing">验收中</span>`;
+    const confirmDisabled = (s.total>0 && s.pass<s.total) ? "disabled" : "";
+    const card = document.createElement("div");
+    card.className = "mod-card";
+    card.innerHTML = `
+      <div class="name" onclick="openDetail('${m.id}')">${m.name} ${chip} <span class="days">${m.days} 人天</span></div>
+      <div class="desc" onclick="openDetail('${m.id}')">${m.desc}</div>
+      <div onclick="openDetail('${m.id}')">
+        <div class="pbar"><i style="width:${pct}%"></i></div>
+        <div class="pstat"><span>${s.total? s.pass+" / "+s.total+" 子项通过" : "无子项明细，直接确认"}</span><span>${s.issue? s.issue+" 项有异议":""}</span></div>
+      </div>
+      <div class="confirm-line">
+        <label><input type="checkbox" ${m.confirmed?"checked":""} ${confirmDisabled} onchange="toggleConfirm('${m.id}',this)"> 主项验收完成</label>
+        <button class="btn small" style="margin-left:auto" onclick="editModule('${m.id}')">备注/编辑</button>
+      </div>
+      ${m.note? `<div class="fb" style="margin-top:8px">📝 ${escapeHtml(m.note)}</div>`:""}
+    `;
+    grid.appendChild(card);
+  });
+  renderOverall();
+}
+function renderOverall(){
+  const confirmed = DATA.modules.filter(m=>m.confirmed).length;
+  const totalItems = DATA.modules.reduce((a,m)=>a+m.items.length,0);
+  const passItems = DATA.modules.reduce((a,m)=>a+m.items.filter(i=>i.status==="pass").length,0);
+  document.getElementById("ovBar").style.width = Math.round(confirmed/DATA.modules.length*100)+"%";
+  document.getElementById("ovText").textContent = `主项确认：${confirmed} / ${DATA.modules.length} ｜ 子项验收：${passItems} / ${totalItems} 通过`;
+  document.getElementById("okBanner").classList.toggle("show", confirmed===DATA.modules.length);
+}
+function toggleConfirm(id, cb){
+  const m = findMod(id);
+  const s = modStat(m);
+  if(s.total>0 && s.pass<s.total){ cb.checked=false; alert("该主项仍有子项未通过验收，不能确认完成。"); return; }
+  m.confirmed = cb.checked;
+  save(); renderMain();
+}
+
+/* ============ 渲染：明细页 ============ */
+function openDetail(id){
+  curMod = findMod(id);
+  document.getElementById("mainView").style.display="none";
+  document.getElementById("detailView").style.display="block";
+  document.getElementById("dTitle").textContent = curMod.name + " · 详细验收";
+  // 工程师下拉
+  const engs = [...new Set(DATA.modules.flatMap(m=>m.items.map(i=>i.engineer).filter(Boolean)))];
+  const sel = document.getElementById("fEng");
+  sel.innerHTML = `<option value="">全部工程师</option>` + engs.map(e=>`<option>${escapeHtml(e)}</option>`).join("");
+  renderItems();
+}
+function backToMain(){
+  curMod=null;
+  document.getElementById("detailView").style.display="none";
+  document.getElementById("mainView").style.display="block";
+  renderMain();
+}
+function renderItems(){
+  const m = curMod; if(!m) return;
+  const s = modStat(m);
+  document.getElementById("dChip").innerHTML = s.total? `<span class="chip ing">${s.pass}/${s.total} 通过</span>` : `<span class="chip todo">暂无子项，可直接确认</span>`;
+  const kw = document.getElementById("fSearch").value.trim();
+  const fs = document.getElementById("fStatus").value;
+  const fe = document.getElementById("fEng").value;
+  const list = m.items.filter(i=>{
+    if(fs && i.status!==fs) return false;
+    if(fe && i.engineer!==fe) return false;
+    if(kw && !((i.name+i.desc+i.sub).includes(kw))) return false;
+    return true;
+  });
+  const box = document.getElementById("itemList");
+  box.innerHTML = "";
+  if(!list.length){
+    box.innerHTML = `<div class="empty">暂无子项${kw||fs||fe?"（当前筛选条件下无结果）":"。原表此模块无明细，如后续有内容请点上方「＋ 新增子项」。"}<br><br>${s.total===0? `<button class="btn primary" onclick="quickConfirm('${m.id}')">✔ 直接确认本主项验收完成</button>`:""}</div>`;
+    return;
+  }
+  list.forEach(i=>{
+    const stChip = i.status==="pass"? `<span class="chip pass">✔ 验收通过</span>` : i.status==="issue"? `<span class="chip issue">⚠ 有异议</span>` : `<span class="chip none">未验收</span>`;
+    const div = document.createElement("div");
+    div.className = "item " + (i.status==="pass"?"passed":i.status==="issue"?"issued":"");
+    div.innerHTML = `
+      <div class="row1">
+        <span class="iname">${escapeHtml(i.name)}</span>
+        ${i.sub? `<span class="cat-tag">${escapeHtml(i.sub)}</span>`:""}
+        ${i.days? `<span class="days-tag">${escapeHtml(String(i.days))} 人天</span>`:""}
+        ${i.risk && i.risk.startsWith("高")? `<span class="chip risk">高风险</span>`:""}
+        <span class="right">${stChip}
+          <button class="btn small" onclick="editItem('${i.id}')">✎ 编辑/验收</button>
+        </span>
+      </div>
+      <div class="desc">${escapeHtml(i.desc||"（需求说明留白，待补充）")}</div>
+      <div class="kv">
+        ${i.cat? `<span>分类：<b>${escapeHtml(i.cat)}</b></span>`:""}
+        ${i.freq? `<span>调用频率：<b>${escapeHtml(i.freq)}</b></span>`:""}
+        ${i.std? `<span>标准产品满足：<b>${escapeHtml(i.std)}</b></span>`:""}
+        ${i.ev? `<span>详细评估：<b>${escapeHtml(i.ev)}</b></span>`:""}
+        ${i.dep? `<span>外部依赖：<b>${escapeHtml(i.dep)}</b></span>`:""}
+        ${i.src? `<span>来源：<b>${escapeHtml(i.src)}</b></span>`:""}
+      </div>
+      <div class="eng-line">负责工程师：<b>${i.engineer? escapeHtml(i.engineer):"（待指派）"}</b>${i.ts? ` ｜ 验收时间：${i.ts}`:""}</div>
+      ${i.feedback? `<div class="fb">反馈/验收意见：${escapeHtml(i.feedback)}</div>`:""}
+    `;
+    box.appendChild(div);
+  });
+}
+function quickConfirm(id){
+  const m = findMod(id);
+  m.confirmed = true; save(); openDetail(id); renderMain();
+}
+
+/* ============ 编辑弹窗 ============ */
+function esc(v){ return v==null? "":String(v).replace(/"/g,"&quot;"); }
+function openModal(html){ document.getElementById("modalBody").innerHTML = html; document.getElementById("mask").classList.add("show"); }
+function closeModal(){ document.getElementById("mask").classList.remove("show"); }
+function editItem(itemId){
+  const i = DATA.modules.flatMap(m=>m.items).find(x=>x.id===itemId);
+  const engs = [...new Set(DATA.modules.flatMap(m=>m.items.map(x=>x.engineer).filter(Boolean)))];
+  openModal(`
+    <h3>编辑 / 验收：${escapeHtml(i.name)}</h3>
+    <div class="grid2">
+      <div><label>功能名称</label><input type="text" id="eName" value="${esc(i.name)}"></div>
+      <div><label>二级分类</label><input type="text" id="eSub" value="${esc(i.sub)}"></div>
+    </div>
+    <label>需求说明（原表内容可在线修正）</label>
+    <textarea id="eDesc">${esc(i.desc)}</textarea>
+    <div class="grid2">
+      <div><label>调用频率</label><input type="text" id="eFreq" value="${esc(i.freq)}"></div>
+      <div><label>开发人天</label><input type="text" id="eDays" value="${esc(i.days)}"></div>
+    </div>
+    <div class="grid2">
+      <div><label>标准产品是否满足</label><input type="text" id="eStd" value="${esc(i.std)}"></div>
+      <div><label>外部依赖</label><input type="text" id="eDep" value="${esc(i.dep)}"></div>
+    </div>
+    <label>详细评估</label><textarea id="eEv">${esc(i.ev)}</textarea>
+    <label>风险 / 待确认</label><input type="text" id="eRisk" value="${esc(i.risk)}">
+    <div class="grid2">
+      <div><label>负责工程师（本子项对应工程师）</label>
+        <input type="text" id="eEng" list="engList" value="${esc(i.engineer)}" placeholder="填写或从历史工程师中选择">
+        <datalist id="engList">${engs.map(e=>`<option value="${esc(e)}">`).join("")}</datalist>
+      </div>
+      <div><label>验收状态</label>
+        <select id="eStatus">
+          <option value="none" ${i.status==="none"?"selected":""}>未验收</option>
+          <option value="pass" ${i.status==="pass"?"selected":""}>✔ 验收通过</option>
+          <option value="issue" ${i.status==="issue"?"selected":""}>⚠ 有异议 / 待反馈</option>
+        </select>
+      </div>
+    </div>
+    <label>反馈 / 验收意见（对照本表逐项提交反馈）</label>
+    <textarea id="eFb">${esc(i.feedback)}</textarea>
+    <div class="acts">
+      <div class="l"><button class="btn danger" onclick="delItem('${i.id}')">删除此子项</button></div>
+      <div class="r"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveItem('${i.id}')">保存</button></div>
+    </div>
+  `);
+}
+function saveItem(itemId){
+  const i = DATA.modules.flatMap(m=>m.items).find(x=>x.id===itemId);
+  const oldStatus = i.status;
+  i.name = v("eName"); i.sub = v("eSub"); i.desc = v("eDesc"); i.freq = v("eFreq");
+  i.days = v("eDays"); i.std = v("eStd"); i.dep = v("eDep"); i.ev = v("eEv"); i.risk = v("eRisk");
+  i.engineer = v("eEng").trim(); i.status = v("eStatus"); i.feedback = v("eFb");
+  if(i.status==="pass" && oldStatus!=="pass") i.ts = new Date().toLocaleString("zh-CN");
+  if(i.status!=="pass") i.ts = "";
+  save(); closeModal(); renderItems();
+}
+function v(id){ return document.getElementById(id).value; }
+function delItem(itemId){
+  if(!confirm("确定删除该子项？（此操作将同步保存）")) return;
+  const m = DATA.modules.find(mm=>mm.items.some(x=>x.id===itemId));
+  m.items = m.items.filter(x=>x.id!==itemId);
+  if(m.confirmed && m.items.some(x=>x.status!=="pass")) m.confirmed=false;
+  save(); closeModal(); renderItems(); renderMain();
+}
+function addItem(){
+  const m = curMod; if(!m) return;
+  const nid = "i"+Date.now();
+  m.items.push({id:nid, cat:"", sub:"", name:"新增子项（点击编辑填写）", desc:"", freq:"", std:"", ev:"", days:"", dep:"", src:"人工新增", risk:"", engineer:"", status:"none", feedback:"", ts:""});
+  save(); editItem(nid);
+}
+function editModule(id){
+  const m = findMod(id);
+  openModal(`
+    <h3>主项备注 / 编辑：${escapeHtml(m.name)}</h3>
+    <div class="grid2">
+      <div><label>主项名称</label><input type="text" id="mName" value="${esc(m.name)}"></div>
+      <div><label>开发人天</label><input type="text" id="mDays" value="${esc(m.days)}"></div>
+    </div>
+    <label>主项说明</label><textarea id="mDesc">${esc(m.desc)}</textarea>
+    <label>主项备注 / 汇总反馈</label><textarea id="mNote">${esc(m.note)}</textarea>
+    <div class="acts"><div class="l"></div><div class="r"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveModule('${m.id}')">保存</button></div></div>
+  `);
+}
+function saveModule(id){
+  const m = findMod(id);
+  m.name=v("mName"); m.days=v("mDays"); m.desc=v("mDesc"); m.note=v("mNote");
+  save(); closeModal(); renderMain();
+}
+
+/* ============ 导入 / 导出 / 重置 ============ */
+function exportData(){
+  const blob = new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "拜耳功能验收数据_"+new Date().toISOString().slice(0,10)+".json";
+  a.click();
+}
+function importData(input){
+  const f = input.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!d.modules) throw 0;
+      DATA = d; save(); closeModal(); renderMain();
+      if(curMod) renderItems();
+      alert("导入成功");
+    }catch(e){ alert("文件格式不正确，导入失败"); }
+  };
+  r.readAsText(f); input.value="";
+}
+function resetData(){
+  if(!confirm("确定重置？所有验收记录与修改将清空，恢复为报价表初始数据。")) return;
+  if(!confirm("再次确认：重置后不可恢复（可先「导出数据」备份）。")) return;
+  DATA = {modules:buildInit(), savedAt:""};
+  save(); closeModal(); renderMain();
+  if(curMod){ renderItems(); }
+}
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+/* ============ 启动 ============ */
+load();
+renderMain();
+</script>
+</body>
+</html>

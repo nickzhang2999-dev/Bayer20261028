@@ -1,0 +1,12 @@
+{
+  "format": "agent-skills",
+  "version": "0.16.6",
+  "skills": [
+    "cds",
+    "cds-project-scan",
+    "cds-deploy-pipeline",
+    "cds-release",
+    "preview-url"
+  ],
+  "generatedAt": "2026-10-28T14:00:15.228Z"
+}

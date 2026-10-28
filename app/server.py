@@ -1,0 +1,120 @@
+"""Authenticated shared storage for the restored workbench; Python standard library only."""
+import os,json,sqlite3,secrets,hashlib,hmac,time,mimetypes
+from pathlib import Path
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from http.cookies import SimpleCookie
+from urllib.parse import urlsplit,unquote
+
+ROOT=Path(__file__).resolve().parent.parent
+DATA=Path(os.environ.get('DATA_DIR',str(ROOT/'.cds/session/data')))
+DATA.mkdir(parents=True,exist_ok=True)
+DB=DATA/'workbench.sqlite3'
+AUTH=os.environ.get('APP_EDITOR_PASSWORD_HASH','')
+if not AUTH:
+    raise SystemExit('APP_EDITOR_PASSWORD_HASH must be supplied through private runtime configuration')
+EXPIRY=int(os.environ.get('APP_EDITOR_EXPIRES','0'))
+SESSIONS={};ATTEMPTS={}
+
+def connect():
+    db=sqlite3.connect(DB,timeout=15);db.execute('PRAGMA journal_mode=WAL');return db
+
+def initialize():
+    with connect() as db:
+        db.execute('CREATE TABLE IF NOT EXISTS documents (name TEXT PRIMARY KEY, revision INTEGER NOT NULL, value TEXT NOT NULL)')
+        db.execute('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT DEFAULT CURRENT_TIMESTAMP, document TEXT, revision INTEGER, actor TEXT)')
+        for name,file in [('db','db.json'),('acceptance','acceptance.json')]:
+            value=json.loads((ROOT/'seed'/file).read_text())
+            db.execute('INSERT OR IGNORE INTO documents VALUES (?,1,?)',(name,json.dumps(value,ensure_ascii=False)))
+
+def password_ok(password):
+    try:
+        salt,wanted=AUTH.split(':');got=hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),310000).hex()
+        return hmac.compare_digest(got,wanted)
+    except (ValueError,TypeError):return False
+
+class Handler(BaseHTTPRequestHandler):
+    server_version='BayerWorkbench'
+    def log_message(self,*args):pass  # no credential, cookie, or business content in access logs
+    def reply(self,status,value,content_type='application/json; charset=utf-8',headers=None):
+        body=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type',content_type);self.send_header('Content-Length',str(len(body)))
+        self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','DENY')
+        for k,v in (headers or {}).items():self.send_header(k,v)
+        self.end_headers();self.wfile.write(body)
+    def redirect(self,path):self.reply(303,b'',headers={'Location':path})
+    def session(self):
+        try:
+            cookie=SimpleCookie(self.headers.get('Cookie',''));token=cookie['bayer_session'].value
+            s=SESSIONS.get(token)
+            if s and s['expires']>time.time() and (not EXPIRY or time.time()<EXPIRY):return s
+        except (KeyError,ValueError):pass
+        return None
+    def body(self):
+        size=int(self.headers.get('Content-Length','0'))
+        if not 0<size<=4*1024*1024:raise ValueError('请求内容为空或过大')
+        return json.loads(self.rfile.read(size))
+    def same_origin(self):
+        origin=self.headers.get('Origin')
+        if not origin:return False
+        parsed=urlsplit(origin)
+        # A browser cannot set Host; the reverse proxy forwards this site's host.
+        host=self.headers.get('X-Forwarded-Host',self.headers.get('Host','')).split(',')[0].strip()
+        return parsed.netloc==host and parsed.scheme in ('http','https')
+    def do_GET(self):
+        path=urlsplit(self.path).path
+        if path=='/healthz':return self.reply(200,{'ok':True})
+        if path=='/login':
+            return self.reply(200,(ROOT/'app/login.html').read_bytes(),'text/html; charset=utf-8')
+        session=self.session()
+        if not session:
+            if path.startswith('/api/'):return self.reply(401,{'error':'请先登录'})
+            return self.redirect('/login')
+        if path=='/api/state':
+            with connect() as db:rows=db.execute('SELECT name,revision,value FROM documents').fetchall()
+            return self.reply(200,{'csrf':session['csrf'],'documents':{n:{'revision':r,'value':json.loads(v)} for n,r,v in rows}})
+        if path.startswith('/api/'):return self.reply(404,{'error':'未找到接口'})
+        relative=unquote(path).lstrip('/') or 'index.html'
+        target=(ROOT/'public'/relative).resolve()
+        if not target.is_relative_to((ROOT/'public').resolve()) or not target.is_file():return self.reply(404,{'error':'未找到页面'})
+        body=target.read_bytes();ctype=mimetypes.guess_type(str(target))[0] or 'application/octet-stream'
+        if target.suffix=='.html':
+            body=body.replace(b'<head>',b'<head><script src="/cloud-storage.js"></script>',1)
+        self.reply(200,body,ctype+'; charset=utf-8' if ctype.startswith(('text/','application/javascript')) else ctype)
+    def do_POST(self):
+        path=urlsplit(self.path).path
+        if not self.same_origin():return self.reply(403,{'error':'访问来源不正确'})
+        try:body=self.body()
+        except (ValueError,UnicodeError):return self.reply(400,{'error':'请求格式不正确'})
+        if path=='/api/login':
+            ip=self.client_address[0];now=time.time();attempts=[t for t in ATTEMPTS.get(ip,[]) if now-t<600];ATTEMPTS[ip]=attempts
+            if len(attempts)>=8:return self.reply(429,{'error':'尝试次数过多，请稍后再试'})
+            if EXPIRY and now>=EXPIRY:return self.reply(403,{'error':'验收账号已到期，请联系项目负责人'})
+            if body.get('username')!='editor' or not password_ok(str(body.get('password',''))):
+                attempts.append(now);return self.reply(401,{'error':'账号或密码不正确'})
+            token=secrets.token_urlsafe(32);SESSIONS[token]={'csrf':secrets.token_urlsafe(24),'expires':now+8*3600}
+            secure=self.headers.get('X-Forwarded-Proto')=='https' or os.environ.get('COOKIE_SECURE')=='1'
+            cookie=f'bayer_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+('; Secure' if secure else '')
+            return self.reply(200,{'ok':True},headers={'Set-Cookie':cookie})
+        session=self.session()
+        if not session:return self.reply(401,{'error':'登录已失效，请重新登录'})
+        if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''),session['csrf']):return self.reply(403,{'error':'请刷新页面后重试'})
+        if path=='/api/logout':
+            try:token=SimpleCookie(self.headers.get('Cookie',''))['bayer_session'].value;SESSIONS.pop(token,None)
+            except KeyError:pass
+            return self.reply(200,{'ok':True},headers={'Set-Cookie':'bayer_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})
+        if path!='/api/state':return self.reply(404,{'error':'未找到接口'})
+        name=body.get('name');value=body.get('value');revision=body.get('revision')
+        if name not in ('db','acceptance') or not isinstance(value,dict) or not isinstance(revision,int):return self.reply(400,{'error':'保存格式不正确'})
+        if name=='db' and not all(isinstance(value.get(k),list) for k in ('project_state','client_reports')):return self.reply(400,{'error':'项目数据格式不正确'})
+        if name=='acceptance' and not isinstance(value.get('modules'),list):return self.reply(400,{'error':'验收数据格式不正确'})
+        with connect() as db:
+            cur=db.execute('UPDATE documents SET value=?,revision=revision+1 WHERE name=? AND revision=?',(json.dumps(value,ensure_ascii=False),name,revision))
+            if cur.rowcount!=1:return self.reply(409,{'error':'另一页面已保存新内容。请先导出本页备份，再刷新页面后继续，避免覆盖他人修改。'})
+            db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(name,revision+1,'editor'))
+        self.reply(200,{'ok':True,'revision':revision+1})
+
+if __name__=='__main__':
+    initialize();print('Workbench server ready',flush=True)
+    ThreadingHTTPServer((os.environ.get('BIND','0.0.0.0'),int(os.environ.get('PORT','8080'))),Handler).serve_forever()

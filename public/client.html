@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拜耳项目进度汇报</title>
+<!-- 离线单文件版 · 不依赖任何外部文件与网络 · 2026-10-27 -->
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f3f6fa;color:#24344a;font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}.wrap{max-width:1180px;margin:auto;padding:38px 36px 60px}header{background:#12334b;color:white;padding:38px 42px;border-radius:18px}.eyebrow{font-size:12px;letter-spacing:2px;color:#97d9d5}h1{font-size:34px;margin:10px 0}header p{color:#d0dce6;margin:8px 0}.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.meta span{border:1px solid #527084;padding:4px 12px;border-radius:30px;font-size:13px}.summary{background:white;border-left:4px solid #17a398;padding:22px 28px;margin:24px 0;border-radius:8px}.summary b{color:#12334b}.summary p{margin:8px 0}section{background:white;border:1px solid #e0e7ef;border-radius:14px;padding:28px;margin:22px 0}.section-title{display:flex;align-items:center;gap:12px}.section-title span{background:#e7f5f3;color:#148377;font-weight:bold;padding:5px 11px;border-radius:7px}h2{font-size:22px;margin:0}.intro{color:#617186;margin:14px 0 20px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;padding:14px 15px;border-bottom:1px solid #e4eaf0;overflow-wrap:anywhere}th{background:#f0f5f9;font-size:13px;color:#50677b}td:first-child{font-weight:600;color:#17394e}td{font-size:14px}tr:last-child td{border-bottom:0}.note{background:#eef7f5;border-radius:7px;padding:15px 18px;margin-top:18px;font-size:14px}.small,footer{font-size:12px;color:#758296}button{border:0;background:#157c79;color:white;border-radius:7px;padding:10px 18px;font:inherit;cursor:pointer}footer{padding:12px 2px}@media(max-width:700px){.wrap{padding:18px 12px}header,section{padding:22px 18px}h1{font-size:27px}table{min-width:680px}}@media print{body{background:white}.wrap{max-width:none;padding:0}header{border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:auto;padding:18px 0;border:0;border-radius:0}tr{break-inside:avoid}thead{display:table-header-group}.nav,.toolbar{display:none}.review{background:#fff9ee}th,td{padding:10px;font-size:11px}h1{font-size:27px}h2{font-size:19px}@page{size:A4;margin:14mm}}.activity-count{display:flex;gap:12px;align-items:center;margin:0 0 20px;color:#69778a}.activity-count>b{font-size:25px;color:#263b50}.activity-count i{height:20px;border-left:1px solid #dce4ed;margin:0 5px}.pill{display:inline-block;white-space:nowrap;border-radius:5px;padding:3px 10px;font-size:12px;font-weight:600}.active{background:#e5f5ed;color:#258451}.planned{background:#e8effe;color:#466fcb}.paused{background:#fff1df;color:#b17a28}.stopped{background:#fdecea;color:#b3402e}.ended{background:#eceff3;color:#7d899a}.activity-grid{min-width:920px}.activity-grid th:first-child{width:13%}.activity-grid th:nth-child(2){width:9%}.activity-grid th:nth-child(3){width:12%}.activity-grid th:nth-child(4){width:12%}.activity-grid th:nth-child(5){width:15%}.activity-grid th:nth-child(6){width:39%}.activity-grid td{border-right:1px solid #edf0f5}.activity-grid tr:nth-child(even){background:#fafbfd}.gantt-top{display:flex;justify-content:space-between;align-items:center;background:#f5f7fc;padding:12px 16px;border:1px solid #e2e7f0;border-bottom:0;border-radius:8px 8px 0 0}.gantt-top span{color:#76849a;font-size:13px}.gantt-grid{min-width:1060px;table-layout:fixed;border:1px solid #e2e7f0}.gantt-grid .task-col{width:230px;text-align:left;padding:12px 13px;background:#fbfcfe}.gantt-grid .status-col{width:170px;text-align:left;padding:10px 12px}.gantt-grid td,.gantt-grid th{border-right:1px solid #e7ebf2;text-align:center;padding:12px 0;font-size:12px;height:49px}.gantt-grid .day{width:51px;background:#f4f6fb}.gantt-grid .day small{display:block;font-weight:400;color:#9aa5b4;font-size:10px}.gantt-grid .weekend{background:#f8f9fc}.gantt-grid .today{background:#edf4ff}.gantt-grid th.today{background:#dce9ff;color:#416cc5}.milestone{display:block;margin:0 2px;padding:3px 0;border-radius:4px;font-size:10px;font-weight:600}.milestone.plan{background:#e2eaff;color:#4268bc;border:1px solid #b9ccfa}.milestone.risk{background:#fff0db;color:#a47730;border:1px dashed #e5b969}.state{font-size:11px}.state.plan{color:#4f73c0}.state.risk{color:#ac7d32}.state.hold{color:#8994a5}.gantt-legend{display:flex;gap:18px;flex-wrap:wrap;margin:15px 0;font-size:12px;color:#7d899a}.gantt-legend span{display:flex;align-items:center;gap:6px}.legend{width:12px;height:12px;border-radius:3px;display:inline-block}.legend.plan{background:#b8cafa}.legend.risk{background:#f1ce91}.legend.hold{background:#d7dde7}.gantt-note{margin-top:18px;border-top:1px solid #e6ebf2;padding-top:15px}.placeholder{color:#9aa5b4;font-weight:400}.issue-grid{min-width:950px}.issue-grid th:first-child{width:18%}.issue-grid th:nth-child(2){width:27%}.issue-grid th:nth-child(3){width:31%}.issue-grid th:nth-child(4),.issue-grid th:nth-child(5){width:12%}.issue-grid td{border-right:1px solid #edf0f5}.biz-grid th:first-child{width:22%}.biz-grid th:nth-child(2){width:39%}.biz-grid th:nth-child(3){width:39%}.biz-grid td{border-right:1px solid #edf0f5}
+
+/* ---- 工作条与编辑态（客户版新增） ---- */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.toolbar .wk{display:flex;align-items:center;gap:8px;background:white;border:1px solid #dde4ec;border-radius:9px;padding:7px 10px}
+.toolbar select{border:1px solid #dde4ec;border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;background:#fff;color:#24344a}
+.toolbar .sp{flex:1}
+.toolbar button{padding:8px 15px;font-size:13px}
+.toolbar button.ghost{background:#e8eff4;color:#2c5068}
+.toolbar button.warn{background:#b3542e}
+#syncPill{border-radius:30px;padding:6px 13px;font-size:12px;background:#e5f5ed;color:#258451}
+#syncPill.err{background:#fdecea;color:#b3402e}
+#syncPill.wait{background:#fff1df;color:#b17a28}
+.editing-mark{background:#fff7e5;color:#796025;border-radius:8px;padding:9px 15px;font-size:13px;display:none}
+body.unlock .editing-mark{display:block}
+.editbtns{display:none;gap:8px;margin:6px 0 2px}
+body.unlock .editbtns{display:flex}
+.addbtn{background:#e8eff4;color:#2c5068;font-size:12px;padding:6px 12px}
+.delrow{background:none;color:#c2ccd6;font-size:16px;padding:2px 8px}
+.delrow:hover{color:#b3402e}
+td input,td select{width:100%;border:1px solid #d7e0e9;border-radius:6px;padding:7px 9px;font:inherit;font-size:13px;color:#24344a;background:#fff;outline:none}
+td input:focus,td select:focus{border-color:#17a398;box-shadow:0 0 0 3px rgba(23,163,152,.12)}
+.summary-text{margin:8px 0 0;white-space:pre-wrap}
+#sumBox[contenteditable="true"]{outline:2px dashed #9fcfc9;outline-offset:6px;border-radius:6px;background:#fbfefe;min-height:52px}
+#asofInput,#periodInput{display:none;border:1px solid #527084;background:rgba(255,255,255,.08);color:white;border-radius:30px;padding:4px 12px;font:inherit;font-size:13px;outline:none}
+body.unlock #asofInput,body.unlock #periodInput{display:inline-block}
+body.unlock #asofText,body.unlock #periodText{display:none}
+.banner{background:#fdecea;color:#b3402e;border-radius:9px;padding:13px 18px;margin:0 0 20px;font-size:13px;display:none}
+
+/* ---- 已上线功能 & 11 月安排 ---- */
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.live-col{border:1px solid #e0e7ef;border-radius:10px;padding:16px 20px}
+.live-col.c9{background:#f2fbf7;border-color:#cfe8dd}
+.live-col.c10{background:#f2f8fd;border-color:#d2e5f4}
+.live-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.live-head b{color:#17394e;font-size:15px}
+.live-head span{color:#7d899a;font-size:12px}
+.live-col ol{margin:0;padding-left:20px}
+.live-col li{font-size:14px;padding:5px 0;border-bottom:1px dashed #eef2f6;display:flex;gap:8px;align-items:flex-start}
+.live-col li:last-child{border-bottom:0}
+.live-col li input{flex:1;border:1px solid #d7e0e9;border-radius:6px;padding:6px 9px;font:inherit;font-size:13px;color:#24344a;outline:none}
+.live-col li input:focus{border-color:#17a398;box-shadow:0 0 0 3px rgba(23,163,152,.12)}
+@media(max-width:700px){.live-grid{grid-template-columns:1fr}}
+.pill.hold{background:#fdecea;color:#b3402e}
+.pill.wait{background:#eceff3;color:#7d899a}
+.pill.amber{background:#fff1df;color:#b17a28}
+.pill.blue{background:#e8effe;color:#466fcb}
+.next-grid{min-width:760px}
+.next-grid th:first-child{width:26%}
+.next-grid th:nth-child(2){width:18%}
+.next-grid td{border-right:1px solid #edf0f5}
+.next-grid tr:nth-child(even){background:#fafbfd}
+
+/* ---- 人员组织安排 ---- */
+.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.team-col{border:1px solid #e0e7ef;border-radius:12px;overflow:hidden;background:#fff}
+.team-head{display:flex;justify-content:space-between;align-items:baseline;padding:12px 18px}
+.team-col.tb .team-head{background:#eef4fb;color:#1f4f74}
+.team-col.tm .team-head{background:#e9f7f4;color:#12736a}
+.team-head b{font-size:15px}
+.team-head span{font-size:12px;opacity:.72}
+.team-list{padding:6px 16px 14px}
+.member{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;border-bottom:1px dashed #edf1f6}
+.member:last-child{border-bottom:0}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.tb .avatar{background:#dbe8f7;color:#2c5f8c}
+.tm .avatar{background:#d5efe9;color:#12736a}
+.mi{flex:1;min-width:0}
+.mname{font-weight:600;color:#17394e;font-size:14.5px}
+.mresp{color:#617186;font-size:13px;margin-top:3px;line-height:1.65;white-space:pre-wrap}
+.mi.fld{display:flex;flex-direction:column;gap:6px}
+.member input,.member textarea{width:100%;border:1px solid #d7e0e9;border-radius:6px;padding:7px 9px;font:inherit;font-size:13px;color:#24344a;outline:none;background:#fff;resize:vertical}
+.member input:focus,.member textarea:focus{border-color:#17a398;box-shadow:0 0 0 3px rgba(23,163,152,.12)}
+.member textarea{min-height:46px;line-height:1.6}
+.team-note{margin-top:16px}
+@media(max-width:700px){.team-grid{grid-template-columns:1fr}}
+</style>
+<script src="restore-data.js"></script>
+<link rel="stylesheet" href="tickets.css?v=2">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">BAYER PROJECT · WEEKLY REPORT</div>
+    <h1 id="rptTitle">拜耳项目进度汇报</h1>
+    <p id="rptSub">活动进展 · 已上线功能 · 开发节点 · 11 月安排 · 问题记录</p>
+    <div class="meta">
+      <span>报告周期：<b id="periodText">—</b><input id="periodInput"></span>
+      <span>信息截至：<b id="asofText">—</b><input id="asofInput"></span>
+      <span>客户版 · 本地版</span>
+    </div>
+  </header>
+
+  <div class="toolbar" style="margin-top:20px">
+    <div class="wk">
+      <span style="font-size:12px;color:#76849a">周报期</span>
+      <select id="weekSel"></select>
+    </div>
+    <span id="syncPill">加载中…</span>
+    <div class="sp"></div>
+    <button class="ghost" id="refreshBtn">刷新数据</button>
+    <button class="ghost" id="importBtn">导入备份</button>
+    <input type="file" id="impFile" accept=".json" style="display:none">
+    <button class="ghost" id="printBtn">打印 / 导出 PDF</button>
+    <button id="unlockBtn">解锁编辑</button>
+  </div>
+  <div class="editing-mark">编辑模式：直接修改下方表格与本期概览，改完点「保存到本地」。周报期与信息截至在页头修改。</div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="summary">
+    <b>本期概览</b>
+    <p class="summary-text placeholder" id="sumBox">（本期概览待填写）</p>
+  </div>
+
+  <section id="s1">
+    <div class="section-title"><span>01</span><h2>活动进度与状态</h2></div>
+    <p class="intro" id="actIntro">以下活动状态与内部项目管理数据实时同步。</p>
+    <div class="activity-count" id="actCount"></div>
+    <div class="tablewrap">
+      <table class="activity-grid">
+        <thead><tr><th>活动类型</th><th>区域</th><th>活动状态</th><th>涉及产品</th><th>活动启动时间</th><th>备注</th></tr></thead>
+        <tbody id="actBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="s2">
+    <div class="section-title"><span>02</span><h2>开发进度甘特图</h2></div>
+    <p class="intro">以下日期为当前计划口径，实际发布需结合开发、测试和前置条件确认。</p>
+    <div class="gantt-top"><span id="ganttRange">—</span><span>浅蓝列：今天</span></div>
+    <div class="tablewrap"><table class="gantt-grid" id="ganttTable"></table></div>
+    <div class="gantt-legend">
+      <span><i class="legend plan"></i>开发推进中</span>
+      <span><i class="legend risk"></i>延期 / 待复核</span>
+      <span><i class="legend hold"></i>暂缓 / 待排期</span>
+    </div>
+    <div class="note gantt-note">
+      仅标出计划上线节点，不推定任务持续时间；未定日期的事项不绘制节点。
+      对外日期与状态口径由项目组维护，与内部排期可能存在差异，以本页为准。
+    </div>
+  </section>
+
+  <section id="s3">
+    <div class="section-title"><span>03</span><h2>已上线功能</h2></div>
+    <p class="intro" id="liveIntro">九月累计上线 10 项，十月累计上线 8 项；均为已交付并验证的功能。</p>
+    <div class="editbtns"><button class="addbtn" data-add="live9">+ 九月新增一行</button><button class="addbtn" data-add="live10">+ 十月新增一行</button></div>
+    <div class="live-grid">
+      <div class="live-col c9">
+        <div class="live-head"><b>九月已上线</b><span id="live9Count"></span></div>
+        <ol id="live9List"></ol>
+      </div>
+      <div class="live-col c10">
+        <div class="live-head"><b>十月已上线</b><span id="live10Count"></span></div>
+        <ol id="live10List"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="s4">
+    <div class="section-title"><span>04</span><h2>11 月安排</h2></div>
+    <div class="editbtns"><button class="addbtn" data-add="next">+ 新增一行</button></div>
+    <div class="tablewrap">
+      <table class="next-grid">
+        <thead><tr><th>事项</th><th>状态</th><th>说明 / 备注</th></tr></thead>
+        <tbody id="nextBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="s5">
+    <div class="section-title"><span>05</span><h2>正在进行中的问题汇总及记录查询</h2></div>
+    <p class="intro">统一记录需求、问题和 Bug，跟踪从创建、处理到结束的全过程。已结束的记录可在历史问题中查询，不受周报周期限制。</p>
+    <div id="ticketBoard"></div>
+  </section>
+
+  <section id="s6">
+    <div class="section-title"><span>06</span><h2>商务</h2></div>
+    <p class="intro">合同、对接人与合作范围相关进展。</p>
+    <div class="editbtns"><button class="addbtn" data-add="biz">+ 新增一行</button></div>
+    <div class="tablewrap">
+      <table class="biz-grid">
+        <thead><tr><th>事项</th><th>当前进展</th><th>后续安排</th></tr></thead>
+        <tbody id="bizBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="s7">
+    <div class="section-title"><span>07</span><h2>人员组织安排</h2></div>
+    <p class="intro">双方项目对接人与各自负责的项目、内容板块；人员调整时同步更新本页。</p>
+    <div class="editbtns"><button class="addbtn" data-add="teamBayer">+ 拜耳方新增成员</button><button class="addbtn" data-add="teamMiduo">+ 米多方新增成员</button></div>
+    <div class="team-grid">
+      <div class="team-col tb">
+        <div class="team-head"><b>拜耳方</b><span id="tbCount"></span></div>
+        <div class="team-list" id="teamBayerList"></div>
+      </div>
+      <div class="team-col tm">
+        <div class="team-head"><b>米多方</b><span id="tmCount"></span></div>
+        <div class="team-list" id="teamMiduoList"></div>
+      </div>
+    </div>
+    <div class="note team-note">人员与负责板块以双方确认为准；如组织架构调整，将在本页同步更新。</div>
+  </section>
+
+  <footer>项目工作台 · 活动与甘特部分自动同步 · 最近更新 <span id="genTime">—</span></footer>
+</div>
+
+<script>
+/*!
+ * local-cloud.js —— 拜耳项目工作台「本地数据层」
+ * 作用：在完全不连接云端的前提下，顶替 WorkBuddyCloud SDK 的数据库接口。
+ * 数据存放在浏览器 localStorage（键名 bayer_local_db_v1），结构：
+ *   { project_state: [{id, doc, updated_at}], client_reports: [{week, doc, updated_at}] }
+ * 支持页面已使用的调用：select / order / limit / eq / update / insert / upsert
+ */
+(function () {
+  var DB_KEY = 'bayer_local_db_v1';
+  var EMPTY = { project_state: [], client_reports: [] };
+
+  function read() {
+    try {
+      var raw = localStorage.getItem(DB_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(EMPTY));
+      var db = JSON.parse(raw);
+      if (!db || typeof db !== 'object') return JSON.parse(JSON.stringify(EMPTY));
+      if (!Array.isArray(db.project_state)) db.project_state = [];
+      if (!Array.isArray(db.client_reports)) db.client_reports = [];
+      return db;
+    } catch (e) {
+      return JSON.parse(JSON.stringify(EMPTY));
+    }
+  }
+
+  function write(db) {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+  }
+
+  function nowISO() { return new Date().toISOString(); }
+
+  function pick(row, cols) {
+    if (!cols || cols === '*') return row;
+    var out = {};
+    String(cols).split(',').forEach(function (c) {
+      c = c.trim();
+      if (c) out[c] = row[c];
+    });
+    return out;
+  }
+
+  function Builder(table) {
+    this.table = table;
+    this.op = 'select';
+    this.payload = null;
+    this.filters = [];
+    this.cols = '*';
+    this._order = null;
+    this._limit = null;
+  }
+
+  Builder.prototype.select = function (cols) { this.cols = cols || '*'; return this; };
+  Builder.prototype.order = function (col, opt) {
+    this._order = { col: col, asc: !(opt && opt.ascending === false) };
+    return this;
+  };
+  Builder.prototype.limit = function (n) { this._limit = n; return this; };
+  Builder.prototype.eq = function (col, val) { this.filters.push([col, val]); return this; };
+  Builder.prototype.update = function (obj) { this.op = 'update'; this.payload = obj; return this; };
+  Builder.prototype.insert = function (obj) { this.op = 'insert'; this.payload = obj; return this; };
+  Builder.prototype.upsert = function (obj, opt) {
+    this.op = 'upsert';
+    this.payload = obj;
+    this.onConflict = (opt && opt.onConflict) || 'id';
+    return this;
+  };
+
+  Builder.prototype._run = function () {
+    var db = read();
+    if (!Array.isArray(db[this.table])) db[this.table] = [];
+    var rows = db[this.table].slice();
+    var self = this;
+
+    if (self.filters.length) {
+      rows = rows.filter(function (r) {
+        return self.filters.every(function (f) {
+          return String(r[f[0]]) === String(f[1]);
+        });
+      });
+    }
+
+    var mutated = false;
+
+    if (self.op === 'update') {
+      rows.forEach(function (r) { Object.assign(r, self.payload); });
+      mutated = rows.length > 0;
+    } else if (self.op === 'insert') {
+      var maxId = db[self.table].reduce(function (m, x) {
+        return Math.max(m, Number(x.id) || 0);
+      }, 0);
+      var row = Object.assign({ id: maxId + 1, updated_at: nowISO() }, self.payload);
+      db[self.table].push(row);
+      rows = [row];
+      mutated = true;
+    } else if (self.op === 'upsert') {
+      var key = self.onConflict;
+      var val = self.payload ? self.payload[key] : undefined;
+      var idx = -1;
+      for (var i = 0; i < db[self.table].length; i++) {
+        if (String(db[self.table][i][key]) === String(val)) { idx = i; break; }
+      }
+      if (idx >= 0) {
+        Object.assign(db[self.table][idx], self.payload);
+        Object.assign(db[self.table][idx], { updated_at: nowISO() });
+        rows = [db[self.table][idx]];
+      } else {
+        var maxId2 = db[self.table].reduce(function (m, x) {
+          return Math.max(m, Number(x.id) || 0);
+        }, 0);
+        var newRow = Object.assign({ id: maxId2 + 1, updated_at: nowISO() }, self.payload);
+        db[self.table].push(newRow);
+        rows = [newRow];
+      }
+      mutated = true;
+    }
+
+    if (mutated) write(db);
+
+    if (self._order) {
+      var col = self._order.col, asc = self._order.asc;
+      rows.sort(function (a, b) {
+        var av = a[col], bv = b[col];
+        if (av === bv) return 0;
+        if (av === undefined || av === null) return 1;
+        if (bv === undefined || bv === null) return -1;
+        return (av < bv ? -1 : 1) * (asc ? 1 : -1);
+      });
+    }
+    if (self._limit != null) rows = rows.slice(0, self._limit);
+
+    return { data: rows.map(function (r) { return pick(r, self.cols); }), error: null };
+  };
+
+  Builder.prototype.then = function (onOk, onErr) {
+    try {
+      var res = this._run();
+      return Promise.resolve(onOk ? onOk(res) : res);
+    } catch (e) {
+      if (onErr) return Promise.resolve(onErr(e));
+      return Promise.reject(e);
+    }
+  };
+
+  function makeClient() {
+    return {
+      database: {
+        from: function (table) { return new Builder(table); }
+      }
+    };
+  }
+
+  // 顶替全局 SDK，使页面原有代码无需改动
+  window.WorkBuddyCloud = {
+    createWorkBuddyCloud: function () { return makeClient(); }
+  };
+
+  // 供页面「导入备份」等功能直接读写本地库
+  window.LocalStore = {
+    key: DB_KEY,
+    read: read,
+    write: write,
+    clear: function () { write(JSON.parse(JSON.stringify(EMPTY))); },
+    // 一次性把内部版导出的备份 JSON 灌入本地库
+    seedFromBackup: function (obj) {
+      var db = read();
+      db.project_state = [{ id: 1, doc: obj, updated_at: nowISO() }];
+      if (obj && obj.weeks && typeof obj.weeks === 'object') {
+        db.client_reports = Object.keys(obj.weeks).map(function (k) {
+          return { week: k, doc: obj.weeks[k], updated_at: nowISO() };
+        });
+      }
+      write(db);
+      return db;
+    }
+  };
+})();
+
+</script>
+<script src="tickets.js"></script>
+<script>
+const CFG = { endpoint:'', oauthRelayBaseUrl:'', publishableKey:'' };  /* 离线/本地版：不连接任何云端 */  /* 离线/本地版：不连接任何云端 */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const pad = n => String(n).padStart(2,'0');
+const fmtD = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD = s => { const p=String(s).split('-'); return new Date(+p[0],+p[1]-1,+p[2]); };
+const WEEKCN = ['日','一','二','三','四','五','六'];
+
+let cloud=null, unlocked=false;
+let PROJ = {};          // project_state.doc
+let WEEKS = [];         // [{week, doc, updated_at}]
+let SEL = null;         // 当前选中周 key
+let W = null;           // 当前周 doc（可编辑对象）
+
+function mondayOf(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const w=x.getDay()===0?7:x.getDay(); return new Date(x.getFullYear(),x.getMonth(),x.getDate()+1-w); }
+function wkKey(d){ return fmtD(mondayOf(d)); }
+function wkLabel(key){
+  const a=parseD(key), b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6);
+  return (a.getMonth()+1)+'.'+pad(a.getDate())+'—'+(b.getMonth()+1)+'.'+pad(b.getDate());
+}
+function blankWeek(key){
+  return { v:1, period:wkLabel(key), asof:fmtD(new Date()), summary:'', issues:[], biz:[], live:{sep:[],oct:[]}, next:[], team:{bayer:[],miduo:[]} };
+}
+function setSync(txt, cls){
+  const el=$('#syncPill'); el.textContent=txt; el.className=cls||'';
+}
+function banner(msg){
+  const el=$('#banner');
+  if(!msg){ el.style.display='none'; return; }
+  el.style.display='block'; el.textContent=msg;
+}
+
+async function loadAll(){
+  setSync('加载中…','wait'); banner('');
+  try{
+    const r1 = await cloud.database.from('project_state').select('doc').order('id',{ascending:true}).limit(1);
+    if(r1.error) throw r1.error;
+    const rawProj = (r1.data && r1.data[0] && r1.data[0].doc) || {};
+    const hasProj = !!(rawProj && Object.keys(rawProj).length);
+    PROJ = hasProj ? rawProj : { project:{}, activities:[], baseline:[] };
+    if(!Object.keys(PROJ).length){ PROJ = { project:{}, activities:[], baseline:[] }; }
+    const r2 = await cloud.database.from('client_reports').select('week, doc, updated_at').order('week',{ascending:false});
+    if(r2.error) throw r2.error;
+    WEEKS = r2.data || [];
+    if(!SEL){
+      SEL = WEEKS.length ? WEEKS[0].week : wkKey(new Date());
+    }else if(!WEEKS.some(w=>w.week===SEL) && SEL!==wkKey(new Date())){
+      SEL = WEEKS.length ? WEEKS[0].week : wkKey(new Date());
+    }
+    renderWeekSel();
+    loadWeek();
+    setSync('本地数据已加载 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),'');
+    if(!hasProj){
+      banner('本机还没有活动与甘特数据：请点右上「导入备份」，选择「数据/日报工作台_数据.json」。');
+    }else if(!WEEKS.length){
+      banner('活动与甘特已载入；周报还没有内容，可点「解锁编辑」直接填，或点「导入备份」恢复历史周报。');
+    }
+  }catch(e){
+    setSync('加载失败，请刷新重试','err');
+    banner('本机还没有数据。请先点「导入备份」，选择从线上日报工作台导出的 JSON。');
+  }
+}
+
+function renderWeekSel(){
+  const keys = WEEKS.map(w=>w.week);
+  const cur = wkKey(new Date());
+  if(keys.indexOf(cur)<0) keys.unshift(cur);
+  $('#weekSel').innerHTML = keys.map(k=>{
+    const saved = WEEKS.find(w=>w.week===k);
+    return '<option value="'+k+'"'+(k===SEL?' selected':'')+'>'+wkLabel(k)+(saved?'':'（未创建）')+'</option>';
+  }).join('');
+}
+
+function loadWeek(){
+  const rec = WEEKS.find(w=>w.week===SEL);
+  W = rec && rec.doc ? JSON.parse(JSON.stringify(rec.doc)) : blankWeek(SEL);
+  if(!W.issues) W.issues=[]; if(!W.biz) W.biz=[]; if(!W.next) W.next=[];
+  if(!W.live) W.live={}; if(!W.live.sep) W.live.sep=[]; if(!W.live.oct) W.live.oct=[];
+  if(!W.team || !W.team.bayer || !W.team.miduo){
+    // 人员安排非周期性数据：新周次默认继承最近一周的内容
+    const prev = WEEKS.filter(w=>w.week!==SEL && w.doc && w.doc.team).sort((a,b)=> a.week<b.week?1:-1)[0];
+    W.team = prev ? JSON.parse(JSON.stringify(prev.doc.team)) : { bayer:[], miduo:[] };
+  }
+  render();
+}
+
+/* ---------- 渲染 ---------- */
+function cell(text, f, ph){
+  if(unlocked) return '<input data-f="'+f+'" value="'+esc(text)+'" placeholder="'+esc(ph||'')+'">';
+  return text ? esc(text) : '<span class="placeholder">待填写</span>';
+}
+function statusPill(s){
+  const map = {'进行中':'active','计划上线':'planned','暂停':'paused','停止':'stopped','已结束':'ended'};
+  return '<span class="pill '+(map[s]||'planned')+'">'+esc(s||'—')+'</span>';
+}
+function render(){
+  const saved = WEEKS.find(w=>w.week===SEL);
+  // 头部
+  $('#rptTitle').textContent = (PROJ.project && PROJ.project.name ? PROJ.project.name.replace('定制开发项目','') + '项目进度汇报' : '拜耳项目进度汇报');
+  $('#periodText').textContent = W.period || wkLabel(SEL);
+  $('#asofText').textContent = W.asof || '—';
+  $('#periodInput').value = W.period || wkLabel(SEL);
+  $('#asofInput').value = W.asof || '';
+  const sum = $('#sumBox');
+  sum.textContent = W.summary || '';
+  sum.classList.toggle('placeholder', !W.summary);
+  if(unlocked) sum.setAttribute('contenteditable','true'); else sum.removeAttribute('contenteditable');
+  $('#genTime').textContent = saved && saved.updated_at ? saved.updated_at.replace('T',' ').slice(0,16) : '—';
+
+  renderActs(); renderGantt(); renderLive(); renderNext(); renderIssues(); renderBiz(); renderTeam();
+}
+
+function renderActs(){
+  const list = (PROJ.activities||[]).filter(a=> a.clientShow !== false);
+  const cnt = {};
+  list.forEach(a=>{ cnt[a.status]=(cnt[a.status]||0)+1; });
+  const order = ['进行中','计划上线','暂停','停止','已结束'];
+  let chips = '<b>'+list.length+'</b> 项活动';
+  order.forEach(s=>{ if(cnt[s]) chips += '<i></i><span class="pill '+({'进行中':'active','计划上线':'planned','暂停':'paused','停止':'stopped','已结束':'ended'})[s]+'">'+s+' '+cnt[s]+'</span>'; });
+  $('#actCount').innerHTML = chips;
+  $('#actBody').innerHTML = list.length ? list.map(a=>
+    '<tr><td>'+esc(a.type)+'</td><td>'+esc(a.area||'—')+'</td><td>'+statusPill(a.status)+'</td>'
+    +'<td>'+(esc(a.prod)||'<span class="placeholder">—</span>')+'</td>'
+    +'<td>'+(esc(a.start)||'<span class="placeholder">待定</span>')+'</td>'
+    +'<td>'+(esc(a.pubNote)||'<span class="placeholder">—</span>')+'</td></tr>'
+  ).join('') : '<tr><td colspan="6" class="placeholder">项目组暂未发布对外活动信息。</td></tr>';
+  $('#actIntro').textContent = '以下活动状态与内部项目管理数据实时同步（最近更新：'+syncTimeText()+'）。';
+}
+function syncTimeText(){
+  return new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/\//g,'-');
+}
+
+function ganttStatus(t){
+  const raw = (t.clientStatus || t.s || '').trim();
+  if(/延期|未开始|暂停|待复核|停止/.test(raw)) return 'risk';
+  if(/暂缓|待定|待排期|方案/.test(raw)) return 'hold';
+  return 'plan';
+}
+function renderGantt(){
+  const list = (PROJ.baseline||[]).filter(t=> t.clientShow)
+    .map(t=>({ n:t.n, date:(t.clientDate&&/^\d{4}-\d{2}-\d{2}$/.test(t.clientDate))?t.clientDate:(t.d||''), st:(t.clientStatus||t.s||'') }))
+    .sort((a,b)=> (a.date||'9999') < (b.date||'9999') ? -1 : 1);
+  const dated = list.filter(t=>t.date).map(t=>t.date).sort();
+  const tb = $('#ganttTable');
+  if(!list.length){
+    $('#ganttRange').textContent = '—';
+    tb.innerHTML = '<tr><td class="placeholder" style="padding:20px">项目组暂未发布对外开发节点。</td></tr>';
+    return;
+  }
+  let days = [];
+  if(dated.length){
+    let cur = parseD(dated[0]); const end = parseD(dated[dated.length-1]);
+    while(cur <= end && days.length < 21){ days.push(new Date(cur)); cur = new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+1); }
+  }
+  const todayKey = fmtD(new Date());
+  let h = '<thead><tr><th class="task-col">任务 / 日期</th>';
+  days.forEach(d=>{
+    const k=fmtD(d), wk=d.getDay();
+    h += '<th class="day'+(wk===0||wk===6?' weekend':'')+(k===todayKey?' today':'')+'">'+d.getDate()+'<small>'+WEEKCN[wk]+'</small></th>';
+  });
+  h += '<th class="status-col">当前状态</th></tr></thead><tbody>';
+  list.forEach(t=>{
+    h += '<tr><td class="task-col">'+esc(t.n)+'</td>';
+    days.forEach(d=>{
+      const k=fmtD(d), wk=d.getDay();
+      h += '<td class="'+(wk===0||wk===6?'weekend':'')+(k===todayKey?' today':'')+'">';
+      if(t.date===k){
+        const cls = ganttStatus(t);
+        h += '<span class="milestone '+cls+'">'+(d.getMonth()+1)+'/'+d.getDate()+'</span>';
+      }
+      h += '</td>';
+    });
+    h += '<td class="status-col"><span class="state '+ganttStatus(t)+'">'+(esc(t.st)||'<span class="placeholder">待更新</span>')+'</span></td></tr>';
+  });
+  h += '</tbody>';
+  tb.innerHTML = h;
+  const a=days[0], b=days[days.length-1];
+  $('#ganttRange').textContent = a.getFullYear()+'.'+pad(a.getMonth()+1)+'.'+pad(a.getDate())+' — '+b.getFullYear()+'.'+pad(b.getMonth()+1)+'.'+pad(b.getDate());
+}
+
+function renderIssues(){ TicketBoard.render(WEEKS, unlocked); }
+function renderBiz(){
+  $('#bizBody').innerHTML = W.biz.length ? W.biz.map((r,i)=>
+    '<tr data-i="'+i+'"><td>'+cell(r.item,'item','事项')+'</td><td>'+cell(r.now,'now','当前进展')+'</td><td>'+cell(r.next,'next','后续安排')+'</td>'
+    +(unlocked?'<td style="width:30px"><button class="delrow" data-del="biz" data-i="'+i+'" title="删除">×</button></td>':'')
+    +'</tr>').join('')
+    : '<tr><td colspan="'+(unlocked?4:3)+'" class="placeholder">本期暂无商务事项。</td></tr>';
+}
+function renderTeam(){
+  [['bayer','teamBayerList','tbCount','拜耳方'],['miduo','teamMiduoList','tmCount','米多方']].forEach(cfg=>{
+    const key = cfg[0], listId = cfg[1], cntId = cfg[2];
+    const arr = W.team[key] || [];
+    const filled = arr.filter(p=>String(p.name||'').trim() || String(p.resp||'').trim()).length;
+    document.getElementById(cntId).textContent = arr.length ? (filled ? filled+' 人' : '待填写') : '';
+    document.getElementById(listId).innerHTML = arr.length ? arr.map((p,i)=>{
+      const nm = String(p.name||'').trim();
+      const av = nm ? nm.slice(0,1) : '＋';
+      if(unlocked){
+        return '<div class="member"><div class="avatar">'+esc(av)+'</div><div class="mi fld">'
+          +'<input data-team="'+key+'" data-i="'+i+'" data-f="name" value="'+esc(p.name||'')+'" placeholder="姓名">'
+          +'<textarea data-team="'+key+'" data-i="'+i+'" data-f="resp" rows="2" placeholder="负责项目 / 内容板块，如：活动方案与规则、合同与商务流程">'+esc(p.resp||'')+'</textarea>'
+          +'</div><button class="delrow" data-del="team_'+key+'" data-i="'+i+'" title="删除">×</button></div>';
+      }
+      return '<div class="member"><div class="avatar">'+esc(av)+'</div><div class="mi">'
+        +'<div class="mname">'+(nm ? esc(nm) : '<span class="placeholder">待补充</span>')+'</div>'
+        +'<div class="mresp">'+(String(p.resp||'').trim() ? esc(p.resp) : '<span class="placeholder">负责板块待补充</span>')+'</div></div></div>';
+    }).join('') : '<div class="placeholder" style="padding:10px 2px">暂未发布人员安排。</div>';
+  });
+}
+const NEXT_ST = ['待排期','需求待确认','待会议确认','排期暂缓','开发中'];
+function nextPill(s){
+  const map = {'排期暂缓':'hold','待排期':'wait','需求待确认':'amber','待会议确认':'blue','开发中':'blue'};
+  return '<span class="pill '+(map[s]||'wait')+'">'+esc(s||'待排期')+'</span>';
+}
+function renderLive(){
+  const n9 = W.live.sep.filter(x=>String(x).trim()).length;
+  const n10 = W.live.oct.filter(x=>String(x).trim()).length;
+  $('#live9Count').textContent = n9+' 项'; $('#live10Count').textContent = n10+' 项';
+  const row = (v,i,arr)=> unlocked
+    ? '<li><input data-li="'+arr+'" data-i="'+i+'" value="'+esc(v)+'" placeholder="功能名称"><button class="delrow" data-del="'+arr+'" data-i="'+i+'" title="删除">×</button></li>'
+    : '<li>'+esc(v)+'</li>';
+  $('#live9List').innerHTML = W.live.sep.length ? W.live.sep.map((v,i)=>row(v,i,'live9')).join('') : '<li class="placeholder">暂无记录</li>';
+  $('#live10List').innerHTML = W.live.oct.length ? W.live.oct.map((v,i)=>row(v,i,'live10')).join('') : '<li class="placeholder">暂无记录</li>';
+}
+function renderNext(){
+  $('#nextBody').innerHTML = W.next.length ? W.next.map((r,i)=>
+    '<tr data-i="'+i+'"><td>'+cell(r.item,'item','事项')+'</td>'
+    +'<td>'+(unlocked
+      ? '<select data-f="status">'+NEXT_ST.map(s=>'<option'+(s===(r.status||'待排期')?' selected':'')+'>'+s+'</option>').join('')+'</select>'
+      : nextPill(r.status))+'</td>'
+    +'<td>'+cell(r.note,'note','说明 / 备注')+'</td>'
+    +(unlocked?'<td style="width:30px"><button class="delrow" data-del="next" data-i="'+i+'" title="删除">×</button></td>':'')
+    +'</tr>').join('')
+    : '<tr><td colspan="'+(unlocked?4:3)+'" class="placeholder">暂无 11 月安排。</td></tr>';
+}
+
+/* ---------- 编辑 ---------- */
+function bindTable(tbodyId, listName){
+  const el = document.getElementById(tbodyId);
+  el.addEventListener('input', e=>{
+    const f = e.target.dataset.f; if(!f) return;
+    const tr = e.target.closest('tr'); if(!tr) return;
+    const i = +tr.dataset.i;
+    if(W[listName][i]) W[listName][i][f] = e.target.value;
+  });
+}
+['bizBody:biz','nextBody:next'].forEach(pair=>{
+  const [id, name] = pair.split(':');
+  bindTable(id, name);
+});
+[['live9List','sep'],['live10List','oct']].forEach(p=>{
+  const [id, key] = p;
+  document.getElementById(id).addEventListener('input', e=>{
+    if(!e.target.dataset.li) return;
+    const i = +e.target.dataset.i;
+    if(W.live[key][i] != null) W.live[key][i] = e.target.value;
+  });
+});
+['teamBayerList','teamMiduoList'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', e=>{
+    const k = e.target.dataset.team; if(!k) return;
+    const i = +e.target.dataset.i, f = e.target.dataset.f;
+    if(W.team[k] && W.team[k][i]) W.team[k][i][f] = e.target.value;
+  });
+});
+document.addEventListener('click', e=>{
+  const add = e.target.closest('[data-add]');
+  if(add){
+    const k = add.dataset.add;
+    if(k==='live9'){ W.live.sep.push(''); render(); return; }
+    if(k==='live10'){ W.live.oct.push(''); render(); return; }
+    if(k==='teamBayer'){ W.team.bayer.push({name:'',resp:''}); render(); return; }
+    if(k==='teamMiduo'){ W.team.miduo.push({name:'',resp:''}); render(); return; }
+    const tpl = { issues:{q:'',impact:'',action:'',owner:'',ddl:''}, biz:{item:'',now:'',next:''}, next:{item:'',status:'待排期',note:''} }[k];
+    W[k].push(Object.assign({}, tpl));
+    render(); return;
+  }
+  const del = e.target.closest('[data-del]');
+  if(del){
+    const dk = del.dataset.del;
+    if(dk==='live9'){ W.live.sep.splice(+del.dataset.i,1); render(); return; }
+    if(dk==='live10'){ W.live.oct.splice(+del.dataset.i,1); render(); return; }
+    if(dk.indexOf('team_')===0){ W.team[dk.slice(5)].splice(+del.dataset.i,1); render(); return; }
+    W[dk].splice(+del.dataset.i, 1);
+    render(); return;
+  }
+});
+$('#sumBox').addEventListener('input', ()=>{ W.summary = $('#sumBox').innerText.trim(); });
+$('#periodInput').addEventListener('input', ()=>{ W.period = $('#periodInput').value; $('#periodText').textContent = W.period; });
+$('#asofInput').addEventListener('input', ()=>{ W.asof = $('#asofInput').value; $('#asofText').textContent = W.asof; });
+
+$('#unlockBtn').onclick = async ()=>{
+  if(unlocked){ await saveWeek(); return; }
+  const pass = window.OnlineWorkbench ? null : await new Promise(resolve=>{
+    const dialog=document.createElement('dialog'); dialog.className='ticket-dialog';
+    dialog.innerHTML='<h3>解锁编辑</h3><form class="ticket-form"><label>编辑口令<input type="password" name="pass" required autocomplete="off" autofocus></label><p class="ticket-muted">请输入项目组提供的编辑口令。</p><div class="ticket-actions"><button type="button" class="ticket-secondary">取消</button><button type="submit">解锁</button></div></form>';
+    const done=value=>{dialog.close();dialog.remove();resolve(value);};
+    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();done(new FormData(e.target).get('pass'));};
+    dialog.querySelector('button[type="button"]').onclick=()=>done(null);
+    dialog.oncancel=e=>{e.preventDefault();done(null);};
+    document.body.appendChild(dialog);dialog.showModal();
+  });
+  if(pass === null && !window.OnlineWorkbench) return;
+  if(!window.OnlineWorkbench && pass !== PROJ.clientPass){
+    alert('口令不正确。'); return;
+  }
+  unlocked = true;
+  document.body.classList.add('unlock');
+  $('#unlockBtn').textContent = '保存到本地';
+  $('#unlockBtn').classList.add('warn');
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+};
+
+async function saveWeek(){
+  const doc = JSON.parse(JSON.stringify(W));
+  try{
+    setSync('保存中…','wait');
+    await cloud.database.from('client_reports')
+      .upsert({ week: SEL, doc: doc, updated_at: new Date().toISOString() }, { onConflict: 'week' });
+    const i = WEEKS.findIndex(w=>w.week===SEL);
+    const rec = { week:SEL, doc:doc, updated_at:new Date().toISOString() };
+    if(i>=0) WEEKS[i]=rec; else { WEEKS.unshift(rec); WEEKS.sort((a,b)=> a.week<b.week?1:-1); }
+    unlocked = false;
+    document.body.classList.remove('unlock');
+    $('#unlockBtn').textContent = '解锁编辑';
+    $('#unlockBtn').classList.remove('warn');
+    renderWeekSel(); loadWeek();
+    setSync('已保存 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),'');
+  }catch(e){
+    setSync('保存失败','err');
+    alert('保存失败：'+((e&&e.message)||'网络异常')+'。内容仍在页面上，请重试。');
+  }
+}
+
+$('#weekSel').onchange = e=>{
+  if(unlocked && !window.confirm('还有未保存的修改，切换周期将放弃这些修改，继续？')){ e.target.value = SEL; return; }
+  unlocked = false; document.body.classList.remove('unlock');
+  $('#unlockBtn').textContent = '解锁编辑'; $('#unlockBtn').classList.remove('warn');
+  SEL = e.target.value; loadWeek();
+};
+$('#refreshBtn').onclick = loadAll;
+$('#printBtn').onclick = ()=> window.print();
+
+/* ---------- 本地版：从日报工作台导出的备份 JSON 灌入本地数据 ---------- */
+$('#importBtn').onclick = ()=> $('#impFile').click();
+$('#impFile').onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const obj = JSON.parse(rd.result);
+      if(!obj || typeof obj !== 'object') throw new Error('不是有效的备份文件');
+      if(!window.confirm('导入会用这份备份覆盖本机现有数据，继续？')) return;
+      if(!window.LocalStore) throw new Error('本地数据组件未加载');
+      window.LocalStore.seedFromBackup(obj);
+      SEL = null;
+      loadAll();
+      alert('导入成功：已载入活动、甘特与 ' + Object.keys(obj.weeks||{}).length + ' 期周报');
+    }catch(err){ alert('导入失败：' + err.message); }
+  };
+  rd.readAsText(f);
+  e.target.value = '';
+};
+
+/* ---------- 初始化 ---------- */
+if(window.WorkBuddyCloud){
+  cloud = WorkBuddyCloud.createWorkBuddyCloud({
+    endpoint: CFG.endpoint,
+    oauthRelayBaseUrl: CFG.oauthRelayBaseUrl,
+    publishableKey: CFG.publishableKey
+  });
+  loadAll();
+  setInterval(()=>{ if(!unlocked) loadAll(); }, 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !unlocked) loadAll(); });
+}else{
+  setSync('SDK 加载失败','err');
+  banner('本地数据组件未加载，请确认 local-cloud.js 与页面在同一目录。');
+}
+</script>
+</body>
+</html>

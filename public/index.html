@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拜耳项目日报工作台</title>
+<!-- 离线单文件版 · 不依赖任何外部文件与网络 · 2026-10-27 -->
+<style>
+  :root{
+    --bg:#F3F5F8; --card:#FFFFFF; --line:#E2E7ED; --line-soft:#EEF1F5;
+    --ink:#16232E; --ink-2:#4A5A68; --ink-3:#8496A4;
+    --blue:#0B4A6F; --blue-soft:#E8F0F6;
+    --green:#1B7A55; --green-soft:#E6F3ED;
+    --amber:#9A5B00; --amber-soft:#FDF1DE;
+    --red:#A8321F; --red-soft:#FBEAE6;
+    --violet:#5B4B9E; --violet-soft:#EFEBFA;
+    --teal:#0F7C8A; --teal-soft:#E3F2F4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1360px;margin:0 auto;padding:16px 20px 40px}
+
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:4px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand .mark{
+    width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;letter-spacing:.5px;flex:none;
+  }
+  .brand h1{font-size:17px;font-weight:650}
+  .brand p{font-size:11.5px;color:var(--ink-3);margin-top:1px}
+  nav.tabs{display:flex;gap:4px;background:#E9EDF2;border-radius:9px;padding:3px}
+  nav.tabs button,
+  nav.tabs a#goMinutes{
+    border:none;background:transparent;border-radius:7px;padding:6px 15px;font-size:12.5px;
+    font-family:inherit;color:var(--ink-2);cursor:pointer;transition:.14s;font-weight:500;
+    text-decoration:none;display:inline-flex;align-items:center;
+  }
+  nav.tabs a#goMinutes:hover{color:var(--ink)}
+  nav.tabs button.on{background:#fff;color:var(--ink);font-weight:650;box-shadow:0 1px 3px rgba(16,35,50,.09)}
+  .meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .meta label{font-size:11.5px;color:var(--ink-3)}
+  input[type=date],input[type=text],select{
+    border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 9px;
+    font-size:12.5px;color:var(--ink);font-family:inherit;outline:none;
+  }
+  input[type=text]:focus,select:focus,input[type=date]:focus{border-color:#A9C3D4;box-shadow:0 0 0 3px #EAF2F7}
+  .pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;color:var(--ink-2)}
+  .pill b{color:var(--ink);font-weight:600}
+  .pill.ok{background:var(--green-soft);border-color:#CFE3DA;color:var(--green)}
+
+  .view{display:none}
+  .view.on{display:block}
+  .grid{display:grid;grid-template-columns:1.02fr .98fr;gap:16px;align-items:start}
+  @media (max-width:1080px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;margin-bottom:14px}
+  .card h2{
+    font-size:12px;font-weight:650;letter-spacing:.6px;color:var(--ink-2);
+    display:flex;align-items:center;gap:7px;margin-bottom:11px;
+  }
+  .card h2 .num{width:17px;height:17px;border-radius:5px;background:var(--blue-soft);color:var(--blue);font-size:10.5px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+  .card h2 .tag-right{margin-left:auto;font-weight:400;color:var(--ink-3);font-size:11px;letter-spacing:0;display:flex;align-items:center;gap:5px}
+
+  /* 节点条 */
+  .ms-list{display:flex;flex-direction:column;gap:6px}
+  .ms{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;background:var(--blue-soft);border:1px solid #D3E2EE}
+  .ms .d{font-size:11px;font-weight:700;color:var(--blue);background:#fff;border-radius:5px;padding:2px 6px;flex:none;border:1px solid #CFE0EC}
+  .ms .t{font-size:12.5px;color:var(--ink)}
+  .ms .st{margin-left:auto;font-size:11px;color:var(--ink-3);flex:none}
+  .ms button{border:none;background:transparent;color:var(--blue);cursor:pointer;font-size:11px;font-family:inherit;padding:2px;flex:none}
+  .ms button:hover{text-decoration:underline}
+  .empty-note{font-size:11.5px;color:var(--ink-3);padding:4px 0}
+
+  /* 录入 */
+  .tagbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .tagbtn{border:1px solid var(--line);background:#FBFCFD;border-radius:7px;padding:5px 10px;font-size:11.5px;color:var(--ink-2);cursor:pointer;font-family:inherit;transition:.12s}
+  .tagbtn:hover{border-color:#B9CAD6;background:#fff}
+  .tagbtn[data-tag="活动"]{border-color:#CFE3DA;color:var(--green);background:var(--green-soft)}
+  .tagbtn[data-tag="开发"]{border-color:#CFE0EC;color:var(--blue);background:var(--blue-soft)}
+  .tagbtn[data-tag="bug"]{border-color:#F3CFC7;color:#A8321F;background:#FCEBE7}
+  .tagbtn[data-tag="问题"]{border-color:#EFDCC2;color:var(--amber);background:var(--amber-soft)}
+  .tagbtn[data-tag="商务"]{border-color:#E3D9F5;color:var(--violet);background:var(--violet-soft)}
+  .tagbtn[data-tag="节点"]{border-color:#CFE3E7;color:var(--teal);background:var(--teal-soft)}
+  textarea#input{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:11px 12px;font-family:inherit;font-size:12.8px;line-height:1.75;color:var(--ink);background:#FCFDFE;outline:none}
+  textarea#input:focus{border-color:#A9C3D4;background:#fff;box-shadow:0 0 0 3px #EAF2F7}
+  .hintrow{display:flex;justify-content:space-between;align-items:center;margin-top:7px;gap:10px;flex-wrap:wrap}
+  .hint{font-size:11px;color:var(--ink-3)}
+  .hint code{background:#F1F4F7;border-radius:4px;padding:1px 5px;font-size:10.5px;color:var(--ink-2)}
+
+  .setup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;color:var(--ink-3)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{border-radius:8px;padding:8px 14px;font-size:12.5px;font-family:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink-2);transition:.12s;font-weight:500}
+  .btn:hover{background:#F7F9FB}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{background:#0A3F5F}
+  .btn.green{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.green:hover{background:#166847}
+  .btn.ghost{color:var(--ink-3)}
+  .btn:active{transform:translateY(.5px)}
+  .mini{border:1px solid var(--line);background:#fff;color:var(--ink-3);border-radius:6px;padding:3px 8px;font-size:10.5px;font-family:inherit;cursor:pointer;letter-spacing:0;transition:.12s;margin-left:5px}
+  .mini:hover{color:var(--blue);border-color:#B9CAD6}
+  .mini.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+  .tabs2{display:flex;gap:6px}
+  .tab{border:1px solid var(--line);border-bottom:none;background:#F8FAFB;color:var(--ink-3);padding:6px 12px;font-size:11.5px;border-radius:8px 8px 0 0;cursor:pointer;font-family:inherit}
+  .tab.on{background:#fff;color:var(--ink);font-weight:600;position:relative;top:1px}
+  .preview{border:1px solid var(--line);border-radius:0 9px 9px 9px;background:#FCFDFE;padding:13px 14px;white-space:pre-wrap;font-size:12.5px;line-height:1.85;color:var(--ink);min-height:250px;letter-spacing:.1px}
+  .copybar{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .toast{font-size:11.5px;color:var(--green);opacity:0;transition:.2s}
+  .toast.show{opacity:1}
+
+  /* 甘特 */
+  .gantt{overflow-x:auto;padding-bottom:4px}
+  .gtable{min-width:540px}
+  .grow{display:grid;align-items:center;border-bottom:1px solid var(--line-soft)}
+  .grow.head{border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:4px}
+  .gname{font-size:11.5px;color:var(--ink-2);padding:5px 8px 5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gcell{height:22px;display:flex;align-items:center;justify-content:center;font-size:9.5px;color:var(--ink-3);border-left:1px solid #F4F6F8}
+  .gcell.today{background:#FBF3E4}
+  .gcell.head-cell{font-size:10px;font-weight:600;color:var(--ink-3);height:18px}
+  .gcell.head-cell.hot{color:var(--blue)}
+  .gmile{display:inline-block;height:15px;line-height:15px;border-radius:4px;padding:0 5px;background:var(--blue);color:#fff;font-size:9px;font-weight:600}
+  .gmile.done{background:#B9C6CF}
+  .gmile.warn{background:#C87A2E}
+  .legend{display:flex;gap:14px;margin-top:9px;font-size:10.5px;color:var(--ink-3);flex-wrap:wrap}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+
+  /* 甘特·编辑态 */
+  .gbar{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+  .ghint{font-size:10.5px;color:var(--ink-3)}
+  .ghint b{color:var(--blue);font-weight:600}
+  .gname-edit{padding:3px 6px 3px 0}
+  .gname-edit input{width:100%;border:1px solid var(--line);background:#fff;border-radius:5px;padding:3px 6px;font-size:11px;font-family:inherit;color:var(--ink);outline:none}
+  .gname-edit input:focus{border-color:#A9C3D4;box-shadow:0 0 0 2px #EAF2F7}
+  .gname-edit select{width:100%;margin-top:3px;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font-size:10px;font-family:inherit;color:var(--ink-2);background:#fff;outline:none}
+  .gcell.pick{cursor:pointer}
+  .gcell.pick:hover{background:#E8F0F6;border-radius:3px}
+  .gcell.pick:hover:after{content:"+";color:#0B4A6F;font-size:11px}
+  .gcell.armed{background:#DAE7F0;border-radius:3px}
+  .gdel{border:none;background:transparent;color:#C0CBD4;cursor:pointer;font-size:15px;font-family:inherit;padding:0;line-height:1}
+  .gdel:hover{color:var(--red)}
+  .grow.edit{border-bottom:1px solid var(--line-soft);min-height:44px;padding:2px 0}
+  .grow.edit:hover{background:#FBFCFD}
+
+  /* 活动说明表 */
+  .actsum{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+  .actchip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:11px;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
+  .actchip b{font-weight:700}
+  .actchip i{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .actwrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:9px}
+  table.act{width:100%;border-collapse:collapse;font-size:11.8px;min-width:760px}
+  table.act th{text-align:left;font-weight:600;font-size:10.5px;color:var(--ink-3);padding:7px 8px;background:#FAFBFC;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.act td{border-bottom:1px solid var(--line-soft);padding:2px 3px}
+  table.act tr:last-child td{border-bottom:none}
+  .planwrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:9px}
+  table.plan{width:100%;border-collapse:collapse;font-size:11.8px;min-width:560px}
+  table.plan th{text-align:left;font-weight:600;font-size:10.5px;color:var(--ink-3);padding:7px 8px;background:#FAFBFC;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.plan td{border-bottom:1px solid var(--line-soft);padding:7px 8px;vertical-align:top;color:var(--ink)}
+  table.plan tr:last-child td{border-bottom:none}
+  table.plan td.n{color:var(--ink-3)}
+  .planst{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+  .planst.hold{background:#FBEDEC;color:#A8321F;border-color:#F0D3CF}
+  .planst.wait{background:#F2F5F8;color:#6B7A8A;border-color:#E2E8EE}
+  .planst.todo{background:#FBF3E4;color:#9A5B00;border-color:#EEDCB8}
+  .planst.meet{background:#EAF2F7;color:#0B4A6F;border-color:#CFE0EC}
+  .planst.dev{background:#E7F4EE;color:#1B7A55;border-color:#CFE3DA}
+  table.act input,table.act select{width:100%;border:1px solid transparent;background:transparent;padding:6px 7px;font-size:11.8px;border-radius:6px;font-family:inherit;color:var(--ink);outline:none}
+  table.act input:hover,table.act select:hover{border-color:var(--line)}
+  table.act input:focus,table.act select:focus{border-color:#A9C3D4;background:#fff;box-shadow:0 0 0 2px #EAF2F7}
+  table.act input::placeholder{color:#B3C0CA}
+  table.act select{font-weight:600;cursor:pointer}
+  select.st-plan{background:var(--blue-soft);color:var(--blue)}
+  select.st-run{background:var(--green-soft);color:var(--green)}
+  select.st-pause{background:var(--amber-soft);color:var(--amber)}
+  select.st-stop{background:var(--red-soft);color:var(--red)}
+  select.st-end{background:#F1F4F7;color:var(--ink-3)}
+  .actdel{border:none;background:transparent;color:#C0CBD4;cursor:pointer;font-size:15px;font-family:inherit;padding:2px 6px}
+  .actdel:hover{color:var(--red)}
+  .actfoot{margin-top:8px}
+  #outlineBox summary{justify-content:flex-start}
+  #outlineBox summary .r{margin-left:auto;display:flex;gap:5px;font-weight:400}
+
+  /* 提纲 */
+  details{border-top:1px solid var(--line-soft);padding:9px 0 2px}
+  details:first-of-type{border-top:none;padding-top:0}
+  summary{cursor:pointer;font-size:12px;color:var(--ink);font-weight:600;list-style:none;display:flex;align-items:center;gap:7px}
+  summary::-webkit-details-marker{display:none}
+  summary:before{content:"+";color:var(--ink-3);font-weight:700;font-size:12px;width:9px}
+  details[open] summary:before{content:"−"}
+  details .body{padding:8px 0 4px 16px;font-size:11.8px;color:var(--ink-2);line-height:1.8}
+  details .body b{color:var(--ink);font-weight:600}
+  #outlineBox .body[contenteditable="true"]{outline:1px dashed #A9C3D4;outline-offset:4px;border-radius:6px;background:#FBFDFE;min-height:34px;cursor:text}
+  .dimtable{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:5px}
+  .dimtable td{padding:5px 8px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  .dimtable td:first-child{width:88px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}
+
+  /* 历史 */
+  .hist{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow-y:auto}
+  .hitem{display:flex;align-items:center;gap:9px;padding:6px 9px;border:1px solid var(--line-soft);border-radius:7px;font-size:11.5px;background:#FCFDFE;cursor:pointer}
+  .hitem:hover{background:#F7F9FB;border-color:var(--line)}
+  .hitem .hd{font-weight:600;color:var(--ink);flex:none}
+  .hitem .hx{color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hitem .badge{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:999px;flex:none}
+  .badge.sealed{background:var(--green-soft);color:var(--green)}
+  .badge.draft{background:#F1F4F7;color:var(--ink-3)}
+  .hact{display:flex;gap:3px;flex:none;margin-left:6px}
+  .hact button{border:none;background:transparent;color:#9AAAB6;font-size:10.5px;font-family:inherit;cursor:pointer;padding:1px 4px;border-radius:4px}
+  .hact button:hover{background:#EEF3F7;color:var(--blue)}
+  .hact button[data-delday]:hover{background:#FBEAE6;color:var(--red)}
+  #wkPreview[contenteditable="true"]{background:#fff;outline:1px dashed #A9C3D4;outline-offset:-1px;cursor:text}
+
+  /* 周报 */
+  .wkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .wknav{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:4px 6px}
+  .wknav button{border:none;background:transparent;cursor:pointer;font-size:14px;color:var(--ink-3);padding:2px 6px;font-family:inherit;line-height:1}
+  .wknav button:hover{color:var(--blue)}
+  .wknav .range{font-size:13px;font-weight:650;padding:0 6px;color:var(--ink)}
+  .statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  @media (max-width:900px){.statrow{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+  .stat .k{font-size:11px;color:var(--ink-3)}
+  .stat .v{font-size:26px;font-weight:700;letter-spacing:-.5px;margin-top:2px;line-height:1.2}
+  .stat .s{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .chartcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .chartcard .ch{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--ink-2);margin-bottom:10px}
+  .chartcard .ch .tag-right{margin-left:auto;font-weight:400;font-size:11px;color:var(--ink-3)}
+  canvas{display:block;max-width:100%}
+  .chartgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:1080px){.chartgrid{grid-template-columns:1fr}}
+
+  /* 后台 */
+  .adminrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:900px){.adminrow{grid-template-columns:1fr}}
+  table.base{width:100%;border-collapse:collapse;font-size:11.8px}
+  table.base th{text-align:left;font-weight:600;color:var(--ink-3);font-size:10.5px;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.base td{padding:3px 5px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  table.base input[type=text]{width:100%;border:1px solid transparent;background:transparent;padding:4px 6px;font-size:11.8px;border-radius:5px}
+  table.base input[type=text]:hover{border-color:var(--line)}
+  table.base input[type=text]:focus{border-color:#A9C3D4;background:#fff;box-shadow:none}
+  table.base input[type=date]{padding:3px 5px;font-size:11px;border-color:transparent;background:transparent}
+  table.base input[type=date]:hover{border-color:var(--line)}
+  table.base select{border-color:transparent;background:transparent;padding:3px 4px;font-size:11.5px}
+  table.base select:hover{border-color:var(--line)}
+  .delrow{border:none;background:transparent;color:#C0CBD4;cursor:pointer;font-size:14px;padding:2px 6px;font-family:inherit}
+  .delrow:hover{color:var(--red)}
+  .basewrap{max-height:430px;overflow:auto;border:1px solid var(--line-soft);border-radius:8px}
+  .note{background:#FAFBFC;border:1px solid var(--line-soft);border-radius:8px;padding:9px 11px;font-size:11.5px;color:var(--ink-2);line-height:1.7}
+  .note b{color:var(--ink)}
+
+  footer{text-align:center;font-size:10.5px;color:var(--ink-3);padding-top:6px}
+</style>
+<script src="restore-data.js"></script>
+<link rel="stylesheet" href="minutes-workspace.css">
+<script src="minutes-data.js"></script>
+<script defer src="minutes-workspace.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark">BA</div>
+      <div>
+        <h1>拜耳定制开发项目 · <span id="appTitle">日报工作台</span></h1>
+        <p>碎片录入 → 自动成稿 → 定稿存档 → 周报汇总</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button data-view="daily" class="on">日报</button>
+      <button data-view="week">周报</button>
+      <button data-view="minutes" id="goMinutes">会议纪要</button>
+      <button data-view="admin">后台设置</button>
+    </nav>
+    <div class="meta">
+      <span class="pill" id="syncPill">连接中…</span>
+      <button class="btn primary" id="saveAll" style="padding:6px 13px;font-size:12px">保存</button>
+      <label>日期</label>
+      <input type="date" id="datePick">
+      <span class="pill" id="weekPill">—</span>
+    </div>
+  </header>
+
+  <!-- ================= 日报 ================= -->
+  <section class="view on" id="view-daily">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2><span class="num">1</span>当期节点（自动带出，点右侧取用）<span class="tag-right">来源：后台任务基线</span></h2>
+          <div class="ms-list" id="msList"></div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">2</span>填碎片（一行一件事，想到什么写什么）</h2>
+          <div class="tagbar">
+            <button class="tagbtn" data-tag="活动">+ 活动</button>
+            <button class="tagbtn" data-tag="开发">+ 开发</button>
+            <button class="tagbtn" data-tag="bug">+ bug</button>
+            <button class="tagbtn" data-tag="问题">+ 问题</button>
+            <button class="tagbtn" data-tag="商务">+ 商务</button>
+            <button class="tagbtn" data-tag="节点">+ 节点</button>
+          </div>
+          <textarea id="input" placeholder="例：
+复购激励金今天下午已上线，灰度10%门店
+手工发券多张 联调中，卡在券库存校验
+活动页在 iOS 17 上闪退，已定位到扫码组件
+推广大使方向还没定稿，客户内部在讨论
+拜耳新增需求：照片AI审核按次计费，待报价"></textarea>
+          <div class="hintrow">
+            <span class="hint">前缀 <code>[活动]</code><code>[开发]</code><code>[bug]</code><code>[问题]</code><code>[商务]</code> 可强制归类；不加自动判断</span>
+            <span class="hint" id="cnt">0 条</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">3</span>成稿与定稿</h2>
+          <div class="setup">
+            <div class="field">
+              <label>统计范围</label>
+              <select id="mode">
+                <option value="single">仅当天</option>
+                <option value="range">自上次发布以来的全部</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>上次发布日（用于合并统计）</label>
+              <input type="date" id="lastSent">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:11px">
+            <label>本期要点（留空自动生成）</label>
+            <input type="text" id="headline" placeholder="自动生成一句话要点">
+          </div>
+          <div class="actions">
+            <button class="btn" id="editDayBtn" style="display:none">修改日报</button>
+            <button class="btn green" id="sealBtn">定稿并保存</button>
+            <button class="btn" id="copyLong">复制群发版</button>
+            <button class="btn" id="copyShort">复制极简版</button>
+            <button class="btn ghost" id="markSent">标记已发布</button>
+            <span class="toast" id="toast">已复制</span>
+          </div>
+          <div class="actions" style="margin-top:8px">
+            <button class="btn ghost" id="unsealBtn" style="display:none">取消定稿（改回草稿）</button>
+            <button class="btn ghost" id="delDayBtn" style="display:none">删除当天记录</button>
+          </div>
+          <div class="hint" id="sealState" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2><span class="num">4</span>成稿预览<span class="tag-right" id="lenNote"></span></h2>
+          <div class="tabs2" style="margin-bottom:0">
+            <button class="tab on" data-tab="long">群发版</button>
+            <button class="tab" data-tab="short">极简版（三行）</button>
+          </div>
+          <div class="preview" id="preview">左侧填两行，这里就会出现可直接粘贴到群的日报。</div>
+          <div class="copybar">
+            <button class="btn primary" id="copyTop">一键复制</button>
+            <span class="hint">微信 / 企业微信 直接粘贴，格式不会乱</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">5</span>节点甘特<span class="tag-right" id="ganttRange">—</span></h2>
+          <div class="gbar">
+            <button class="mini" id="ganttEditBtn" style="margin-left:0">编辑甘特</button>
+            <button class="mini" id="ganttSaveBtn" style="display:none;background:#1B7A55;border-color:#1B7A55;color:#fff">保存</button>
+            <button class="mini" id="ganttCancelBtn" style="display:none">取消</button>
+            <button class="mini" id="ganttAddBtn" style="display:none">+ 新增任务</button>
+            <span class="ghint" id="ganttHint">点「编辑甘特」可直接改日期、改名、改状态、删任务</span>
+          </div>
+          <div class="gantt" id="gantt"></div>
+          <div class="legend">
+            <span><i style="background:#0B4A6F"></i>计划上线</span>
+            <span><i style="background:#B9C6CF"></i>已上线</span>
+            <span><i style="background:#C87A2E"></i>未开始/有风险</span>
+            <span><i style="background:#FBF3E4"></i>今天</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">6</span>活动说明（三类活动开展情况）
+            <span class="tag-right">
+              <button class="mini" id="actSave">保存</button>
+              <button class="mini" id="actAdd">+ 新增一行</button>
+              <button class="mini" id="actToDaily">写入日报</button>
+              <button class="mini" id="actReset">恢复默认</button>
+            </span>
+          </h2>
+          <div class="actsum" id="actSum"></div>
+          <div class="actwrap">
+            <table class="act">
+              <thead><tr>
+                <th style="width:104px">活动类型</th>
+                <th style="width:100px">区域</th>
+                <th style="width:96px">活动状态</th>
+                <th style="width:120px">涉及产品</th>
+                <th style="width:110px">活动启动时间</th>
+                <th style="width:150px">内部备注</th>
+                <th style="width:52px" title="勾选后出现在客户版">对客户</th>
+                <th>对外备注</th>
+                <th style="width:30px"></th>
+              </tr></thead>
+              <tbody id="actBody"></tbody>
+            </table>
+          </div>
+          <div class="actfoot"><span class="hint">点格子直接改，改动即时保存。「写入日报」会把当前活动概况追加到今天碎片里。</span></div>
+
+          <div id="outlineBox" style="margin-top:12px">
+            <details>
+              <summary>日报六段式速查
+                <span class="r"><button class="mini" id="editOutline">编辑说明</button><button class="mini" id="resetOutline">恢复</button></span>
+              </summary>
+              <div class="body">
+                <table class="dimtable">
+                  <tr><td><span class="dot" style="background:#1B7A55"></span>一、活动线</td><td>上线几个、配了几个、铺货/数据情况。<b>没有数据也要写"暂无数据+原因"</b>。</td></tr>
+                  <tr><td><span class="dot" style="background:#0B4A6F"></span>二、开发线</td><td>今日上线 / 在研 / 待排期。只写<b>变化</b>，不复述整张表。</td></tr>
+                  <tr><td><span class="dot" style="background:#A8321F"></span>三、Bug 与线上问题</td><td>现象 + 影响范围 + 处理状态。</td></tr>
+                  <tr><td><span class="dot" style="background:#9A5B00"></span>四、问题与阻塞</td><td>客户待确认、依赖卡点，<b>每条带"等谁 + 等多久"</b>。</td></tr>
+                  <tr><td><span class="dot" style="background:#5B4B9E"></span>五、商务</td><td>PO、报价、合同、回款、新增需求计费。没有则整段隐藏。</td></tr>
+                  <tr><td><span class="dot" style="background:#0F7C8A"></span>六、节点与下一步</td><td>未来 3 天到期节点，自动从基线带出。</td></tr>
+                </table>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">7</span>11 月安排（客户版同步 · 只读）
+            <span class="tag-right"><span id="planWeekNote">—</span><button class="mini" id="planRefresh">刷新</button></span>
+          </h2>
+          <div class="actsum" id="planChips"></div>
+          <div class="planwrap">
+            <table class="plan">
+              <thead><tr>
+                <th style="width:30px">#</th>
+                <th style="width:190px">事项</th>
+                <th style="width:96px">状态</th>
+                <th>说明 / 备注</th>
+              </tr></thead>
+              <tbody id="planBody"><tr><td colspan="4" class="hint" style="padding:10px">加载中…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="actfoot"><span class="hint">来源：客户版进度汇报页「04 11 月安排」。项目组在客户版编辑，此处自动同步；如需修改请到客户版改，避免两边不一致。</span></div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">8</span>历史（已定稿的会进周报）
+            <span class="tag-right"><button class="mini" id="goWeek">看本周周报 →</button></span>
+          </h2>
+          <div class="hist" id="hist"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 周报 ================= -->
+  <section class="view" id="view-week">
+    <div class="wkbar">
+      <div class="wknav">
+        <button id="wkPrev">‹</button>
+        <span class="range" id="wkRange">—</span>
+        <button id="wkNext">›</button>
+      </div>
+      <span class="pill" id="wkSeal">—</span>
+      <span class="pill" id="wkCover">—</span>
+      <span class="pill" id="wkDoc">—</span>
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="wkCopy">复制周报</button>
+        <button class="btn" id="wkDlAll">下载全部图表</button>
+      </div>
+    </div>
+
+    <div class="statrow">
+      <div class="stat"><div class="k">本周记录</div><div class="v" id="stItems">0</div><div class="s" id="stItemsSub">条</div></div>
+      <div class="stat"><div class="k">计划上线节点</div><div class="v" id="stNodes">0</div><div class="s" id="stNodesSub">项</div></div>
+      <div class="stat"><div class="k">Bug / 线上问题</div><div class="v" id="stBug">0</div><div class="s">条待跟踪</div></div>
+      <div class="stat"><div class="k">日报定稿</div><div class="v" id="stSeal">0/7</div><div class="s">天</div></div>
+    </div>
+
+    <div class="chartgrid">
+      <div class="chartcard">
+        <div class="ch">每日记录分布（按维度堆叠）<span class="tag-right"><button class="mini" data-dl="c1">下载图片</button></span></div>
+        <canvas id="c1"></canvas>
+      </div>
+      <div class="chartcard">
+        <div class="ch">本周维度占比<span class="tag-right"><button class="mini" data-dl="c2">下载图片</button></span></div>
+        <canvas id="c2"></canvas>
+      </div>
+    </div>
+
+    <div class="chartcard">
+      <div class="ch">本周节点完成情况<span class="tag-right"><button class="mini" data-dl="c3">下载图片</button></span></div>
+      <canvas id="c3"></canvas>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">8</span>周报正文（可直接发群）
+        <span class="tag-right">
+          <span id="wkLen"></span>
+          <button class="mini" id="wkEdit" style="margin-left:0">编辑周报</button>
+          <button class="mini" id="wkRegen">重新生成</button>
+          <button class="mini" id="wkDel">删除周报</button>
+        </span>
+      </h2>
+      <div class="preview" id="wkPreview" style="border-radius:9px;min-height:280px"></div>
+      <div class="copybar">
+        <button class="btn primary" id="wkCopy2">一键复制周报</button>
+        <span class="hint">基于本周已定稿日报自动汇总；未定稿的日子会自动标注</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 后台 ================= -->
+<section class="view" id="view-minutes"><div id="mnListPane"><div class="pagehead">
+    <div>
+      <div class="pt">会议纪要</div>
+      <div class="ps">共 <b id="mnCount">0</b> 场会议 · 点击任意条目查看完整纪要</div>
+    </div>
+    <span class="mnsearch"><input type="text" id="mnSearch" placeholder="搜索会议名称、概要、参会人"></span>
+  </div>
+
+  <div class="mnlist" id="mnList"></div>
+
+</div><div id="mnDetailPane" hidden><a class="mnback" href="#minutes">← 返回会议列表</a><div class="mndetail" id="mnDetail"></div></div></section>
+  <section class="view" id="view-admin">
+    <div class="adminrow">
+      <div class="card">
+        <h2><span class="num">A</span>项目基础信息</h2>
+        <div class="field" style="margin-bottom:9px"><label>项目名称</label><input type="text" id="pjName"></div>
+        <div class="field" style="margin-bottom:9px"><label>当前阶段</label><input type="text" id="pjStage" placeholder="如：活动铺开中 / 等待客户确认组织架构"></div>
+        <div class="field" style="margin-bottom:9px"><label>预计结束时间</label><input type="text" id="pjEnd" placeholder="如：2026-12-31"></div>
+        <div class="field" style="margin-bottom:11px"><label>项目说明（写进周报抬头）</label><input type="text" id="pjNote" placeholder="如：上线后持续运维+数据运营"></div>
+        <button class="btn primary" id="saveProject">保存基础信息</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">B</span>客户版周报（client.html）
+          <span class="tag-right"><a href="client.html" target="_blank" style="font-size:11px;color:#0B4A6F">打开客户版 →</a></span>
+        </h2>
+        <div class="note">
+          客户版与内部版共用同一份本地数据：<b>活动表勾选「对客户」的行</b>和<b>基线表勾选「对客」的任务</b>会自动出现在客户版；
+          客户版的问题 / 商务 / 新增事宜按周在客户页面里编辑（需登录）。
+        </div>
+        <p class="hint">在线编辑权限由登录账号控制。</p>
+        <button class="btn primary" id="saveClientCfg">保存客户版设置</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">C</span>数据备份与迁移</h2>
+        <div class="note">
+          <b>本地版：数据只存在本机浏览器里。</b>导出的 JSON 是唯一备份，换电脑或清缓存前务必先导出；导入会覆盖本机当前内容。<br>
+          导出内容包含：每日碎片、已定稿日报、任务基线、活动说明、项目信息、客户版设置。
+        </div>
+        <div class="actions" style="margin-top:11px">
+          <button class="btn" id="exportAll">导出备份 JSON</button>
+          <button class="btn" id="importAll">导入备份</button>
+          <input type="file" id="fileInput" accept=".json" style="display:none">
+        </div>
+        <div class="hint" id="dataStat" style="margin-top:9px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">D</span>任务基线（甘特图、当期节点、周报节点统计都由它驱动）
+        <span class="tag-right">
+          <button class="mini" id="addRow">+ 新增任务</button>
+          <button class="mini" id="saveBase">保存基线</button>
+          <button class="mini" id="resetBase">恢复默认</button>
+        </span>
+      </h2>
+      <div class="note" style="margin-bottom:10px">
+        改这一张表就够了：<b>计划上线日</b>决定甘特与"当期节点"，<b>状态</b>写"已上线"后甘特会变灰、周报不再算作待交付。名称请保留完整，日报里会自动比对。
+      </div>
+      <div class="basewrap">
+        <table class="base">
+          <thead><tr><th style="width:26%">任务名称</th><th style="width:9%">条线</th><th style="width:12%">计划上线</th><th style="width:13%">状态</th><th style="width:5%" title="勾选后出现在客户版甘特">对客</th><th style="width:12%">对外日期</th><th style="width:17%">对外状态说明</th><th style="width:6%"></th></tr></thead>
+          <tbody id="baseBody"></tbody>
+        </table>
+      </div>
+      <div class="hint" id="baseStat" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <footer>数据保存在本机浏览器（localStorage）· 基线变更请到「后台设置」修改</footer>
+</div>
+
+<script>
+/*!
+ * local-cloud.js —— 拜耳项目工作台「本地数据层」
+ * 作用：在完全不连接云端的前提下，顶替 WorkBuddyCloud SDK 的数据库接口。
+ * 数据存放在浏览器 localStorage（键名 bayer_local_db_v1），结构：
+ *   { project_state: [{id, doc, updated_at}], client_reports: [{week, doc, updated_at}] }
+ * 支持页面已使用的调用：select / order / limit / eq / update / insert / upsert
+ */
+(function () {
+  var DB_KEY = 'bayer_local_db_v1';
+  var EMPTY = { project_state: [], client_reports: [] };
+
+  function read() {
+    try {
+      var raw = localStorage.getItem(DB_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(EMPTY));
+      var db = JSON.parse(raw);
+      if (!db || typeof db !== 'object') return JSON.parse(JSON.stringify(EMPTY));
+      if (!Array.isArray(db.project_state)) db.project_state = [];
+      if (!Array.isArray(db.client_reports)) db.client_reports = [];
+      return db;
+    } catch (e) {
+      return JSON.parse(JSON.stringify(EMPTY));
+    }
+  }
+
+  function write(db) {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+  }
+
+  function nowISO() { return new Date().toISOString(); }
+
+  function pick(row, cols) {
+    if (!cols || cols === '*') return row;
+    var out = {};
+    String(cols).split(',').forEach(function (c) {
+      c = c.trim();
+      if (c) out[c] = row[c];
+    });
+    return out;
+  }
+
+  function Builder(table) {
+    this.table = table;
+    this.op = 'select';
+    this.payload = null;
+    this.filters = [];
+    this.cols = '*';
+    this._order = null;
+    this._limit = null;
+  }
+
+  Builder.prototype.select = function (cols) { this.cols = cols || '*'; return this; };
+  Builder.prototype.order = function (col, opt) {
+    this._order = { col: col, asc: !(opt && opt.ascending === false) };
+    return this;
+  };
+  Builder.prototype.limit = function (n) { this._limit = n; return this; };
+  Builder.prototype.eq = function (col, val) { this.filters.push([col, val]); return this; };
+  Builder.prototype.update = function (obj) { this.op = 'update'; this.payload = obj; return this; };
+  Builder.prototype.insert = function (obj) { this.op = 'insert'; this.payload = obj; return this; };
+  Builder.prototype.upsert = function (obj, opt) {
+    this.op = 'upsert';
+    this.payload = obj;
+    this.onConflict = (opt && opt.onConflict) || 'id';
+    return this;
+  };
+
+  Builder.prototype._run = function () {
+    var db = read();
+    if (!Array.isArray(db[this.table])) db[this.table] = [];
+    var rows = db[this.table].slice();
+    var self = this;
+
+    if (self.filters.length) {
+      rows = rows.filter(function (r) {
+        return self.filters.every(function (f) {
+          return String(r[f[0]]) === String(f[1]);
+        });
+      });
+    }
+
+    var mutated = false;
+
+    if (self.op === 'update') {
+      rows.forEach(function (r) { Object.assign(r, self.payload); });
+      mutated = rows.length > 0;
+    } else if (self.op === 'insert') {
+      var maxId = db[self.table].reduce(function (m, x) {
+        return Math.max(m, Number(x.id) || 0);
+      }, 0);
+      var row = Object.assign({ id: maxId + 1, updated_at: nowISO() }, self.payload);
+      db[self.table].push(row);
+      rows = [row];
+      mutated = true;
+    } else if (self.op === 'upsert') {
+      var key = self.onConflict;
+      var val = self.payload ? self.payload[key] : undefined;
+      var idx = -1;
+      for (var i = 0; i < db[self.table].length; i++) {
+        if (String(db[self.table][i][key]) === String(val)) { idx = i; break; }
+      }
+      if (idx >= 0) {
+        Object.assign(db[self.table][idx], self.payload);
+        Object.assign(db[self.table][idx], { updated_at: nowISO() });
+        rows = [db[self.table][idx]];
+      } else {
+        var maxId2 = db[self.table].reduce(function (m, x) {
+          return Math.max(m, Number(x.id) || 0);
+        }, 0);
+        var newRow = Object.assign({ id: maxId2 + 1, updated_at: nowISO() }, self.payload);
+        db[self.table].push(newRow);
+        rows = [newRow];
+      }
+      mutated = true;
+    }
+
+    if (mutated) write(db);
+
+    if (self._order) {
+      var col = self._order.col, asc = self._order.asc;
+      rows.sort(function (a, b) {
+        var av = a[col], bv = b[col];
+        if (av === bv) return 0;
+        if (av === undefined || av === null) return 1;
+        if (bv === undefined || bv === null) return -1;
+        return (av < bv ? -1 : 1) * (asc ? 1 : -1);
+      });
+    }
+    if (self._limit != null) rows = rows.slice(0, self._limit);
+
+    return { data: rows.map(function (r) { return pick(r, self.cols); }), error: null };
+  };
+
+  Builder.prototype.then = function (onOk, onErr) {
+    try {
+      var res = this._run();
+      return Promise.resolve(onOk ? onOk(res) : res);
+    } catch (e) {
+      if (onErr) return Promise.resolve(onErr(e));
+      return Promise.reject(e);
+    }
+  };
+
+  function makeClient() {
+    return {
+      database: {
+        from: function (table) { return new Builder(table); }
+      }
+    };
+  }
+
+  // 顶替全局 SDK，使页面原有代码无需改动
+  window.WorkBuddyCloud = {
+    createWorkBuddyCloud: function () { return makeClient(); }
+  };
+
+  // 供页面「导入备份」等功能直接读写本地库
+  window.LocalStore = {
+    key: DB_KEY,
+    read: read,
+    write: write,
+    clear: function () { write(JSON.parse(JSON.stringify(EMPTY))); },
+    // 一次性把内部版导出的备份 JSON 灌入本地库
+    seedFromBackup: function (obj) {
+      var db = read();
+      db.project_state = [{ id: 1, doc: obj, updated_at: nowISO() }];
+      if (obj && obj.weeks && typeof obj.weeks === 'object') {
+        db.client_reports = Object.keys(obj.weeks).map(function (k) {
+          return { week: k, doc: obj.weeks[k], updated_at: nowISO() };
+        });
+      }
+      write(db);
+      return db;
+    }
+  };
+})();
+
+</script>
+<script>
+/* ==========================================================
+   基础数据
+   ========================================================== */
+const DEFAULT_BASELINE = [
+  {n:'多任务激励（视频号直播）', line:'活动', d:null, s:'延迟 · 需求未确认'},
+  {n:'组合有礼-主商品模式',      line:'活动', d:'2026-10-30', s:'开发中'},
+  {n:'临期产品设置',            line:'活动', d:null, s:'拜耳内部需求确认中'},
+  {n:'异常扫码功能',            line:'活动', d:'2026-10-29', s:'待开发'},
+  {n:'抽奖机会进入自动抽卡',      line:'活动', d:null, s:'推迟至11月'},
+  {n:'扫码风控（中奖限制）',      line:'活动', d:null, s:'11月初上线'},
+  {n:'复购激励金',              line:'活动', d:'2026-10-22', s:'开发中'},
+  {n:'膨胀金',                  line:'活动', d:null, s:'已上线'},
+  {n:'手工发券支持多张',          line:'活动', d:'2026-10-22', s:'开发中'},
+  {n:'防翻拍',                  line:'活动', d:'2026-10-22', s:'开发中'},
+  {n:'隐私协议显示优化',          line:'活动', d:'2026-10-19', s:'已上线'},
+  {n:'大农户箱码活动',            line:'活动', d:null, s:'延迟 · 需求未确认'},
+  {n:'业务员活动申请',            line:'活动', d:null, s:'并入推广大使'},
+  {n:'达人内容营销',            line:'活动', d:null, s:'并入推广大使'},
+  {n:'推广大使',                line:'活动', d:null, s:'暂停 · 方向未定稿'},
+  {n:'多主体视频分享管理',        line:'内容', d:'2026-10-30', s:'未开始'},
+  {n:'照片AI自动审核',            line:'内容', d:'2026-10-30', s:'未开始'},
+  {n:'内容合规审核',              line:'内容', d:'2026-10-30', s:'未开始'},
+  {n:'靓可丰埋点',                line:'取数', d:null, s:'暂未排期'},
+  {n:'溯源页优化',                line:'开发', d:'2026-10-29', s:'方案完成 · 排期待定'},
+  {n:'拜耳取数（扫码中奖）',      line:'取数', d:null, s:'已完备'},
+  {n:'拜耳取数（溯源页）',        line:'取数', d:'2026-10-30', s:'开发中'},
+  {n:'拜耳取数（消费者扫码错误）',  line:'取数', d:'2026-10-23', s:'开发中'}
+];
+const DEFAULT_PROJECT = {
+  name:'拜耳定制开发项目',
+  stage:'活动陆续上线，等待客户确认组织架构',
+  end:'2026-12-31',
+  note:'上线后持续运维 + 数据运营'
+};
+const LINES = ['活动','开发','内容','取数','优化','其他'];
+
+/* 三类活动说明（第 6 卡） */
+const ACT_TYPES = ['码上有礼','推广大使','组合有礼','靓可丰'];
+const ACT_STATUS = ['计划上线','进行中','暂停','停止','已结束'];
+const ACT_ST_CLASS = {'计划上线':'st-plan','进行中':'st-run','暂停':'st-pause','停止':'st-stop','已结束':'st-end'};
+const ACT_ST_DOT = {'计划上线':'#0B4A6F','进行中':'#1B7A55','暂停':'#C87A2E','停止':'#A8321F','已结束':'#8496A4'};
+const DEFAULT_ACTIVITIES = [
+  {type:'码上有礼', area:'全国', status:'进行中', prod:'', start:'2026-10', note:'活动陆续上线，产品未铺货到位，暂无活动数据', clientShow:true, pubNote:'活动已开始，尚无扫码数据；产品未完全铺货，产品销售权限尚未维护。'},
+  {type:'推广大使', area:'全国', status:'暂停',   prod:'', start:'', note:'方向未定稿，等客户确认；业务员活动申请、达人内容营销已并入', clientShow:true, pubNote:'方向未定稿，待拜耳确认；业务员活动申请、达人内容营销已并入。'},
+  {type:'组合有礼', area:'全国', status:'计划上线', prod:'', start:'2026-10-30', note:'主商品模式开发中，计划 10/30 上线', clientShow:true, pubNote:'主商品模式开发中；加企微相关开发测试受测试小程序审核进度影响。'}
+];
+
+/* 客户版对外口径：老数据补默认值时按任务名映射（来自客户版 demo V1.6） */
+const CLIENT_ACT_DEFAULTS = {
+  '码上有礼': {clientShow:true,  pubNote:'活动已开始，尚无扫码数据；产品未完全铺货，产品销售权限尚未维护。'},
+  '推广大使': {clientShow:true,  pubNote:'方向未定稿，待拜耳确认；业务员活动申请、达人内容营销已并入。'},
+  '组合有礼': {clientShow:true,  pubNote:'主商品模式开发中；加企微相关开发测试受测试小程序审核进度影响。'},
+  '靓可丰':    {clientShow:true,  pubNote:''}
+};
+const CLIENT_BASE_DEFAULTS = {
+  '复购激励金':                {clientShow:true, clientDate:'2026-10-26', clientStatus:'延期 · 开发中'},
+  '手工发券支持多张':           {clientShow:true, clientDate:'2026-10-26', clientStatus:'关联功能 · 开发中'},
+  '拜耳取数（消费者扫码错误）':   {clientShow:true, clientDate:'2026-10-27', clientStatus:'延期 · 开发中'},
+  '防翻拍':                   {clientShow:true, clientDate:'2026-10-29', clientStatus:'模型训练调整中'},
+  '组合有礼-主商品模式':        {clientShow:true, clientDate:'', clientStatus:'开发中'},
+  '拜耳取数（溯源页）':         {clientShow:true, clientDate:'', clientStatus:'开发中'},
+  '多主体视频分享管理':          {clientShow:true, clientDate:'', clientStatus:'未开始 · 日期待复核'},
+  '照片AI自动审核':             {clientShow:true, clientDate:'', clientStatus:'未开始 · 日期待复核'},
+  '内容合规审核':               {clientShow:true, clientDate:'', clientStatus:'未开始 · 日期待复核'},
+  '异常扫码功能':               {clientShow:true, clientDate:'', clientStatus:'排期暂缓'},
+  '溯源页优化':                {clientShow:true, clientDate:'', clientStatus:'方案完成 · 排期待定'}
+};
+function ensureClientFields(push){
+  let changed = false;
+  (state.activities||[]).forEach(a=>{
+    const d = CLIENT_ACT_DEFAULTS[a.type];
+    if(a.clientShow === undefined){ a.clientShow = d ? d.clientShow : true; changed = true; }
+    if(a.pubNote === undefined){ a.pubNote = d ? d.pubNote : ''; changed = true; }
+  });
+  (state.baseline||[]).forEach(t=>{
+    const d = CLIENT_BASE_DEFAULTS[t.n];
+    if(t.clientShow === undefined){ t.clientShow = d ? d.clientShow : false; changed = true; }
+    if(t.clientDate === undefined){ t.clientDate = d ? d.clientDate : ''; changed = true; }
+    if(t.clientStatus === undefined){ t.clientStatus = d ? d.clientStatus : ''; changed = true; }
+  });
+
+  if(changed){ saveLocalOnly(); if(push) pushCloud(); }
+}
+
+const DIMS = [
+  {k:'活动', label:'活动', color:'#1B7A55'},
+  {k:'开发', label:'开发', color:'#0B4A6F'},
+  {k:'bug',  label:'Bug',  color:'#A8321F'},
+  {k:'问题', label:'阻塞', color:'#C87A2E'},
+  {k:'商务', label:'商务', color:'#5B4B9E'}
+];
+const CN = ['一','二','三','四','五','六','七','八'];
+
+/* ==========================================================
+   工具
+   ========================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD = s => { const p = s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
+const KEY = 'bayer_daily_v3';
+
+/* state */
+const today = new Date();
+let state = {
+  date: fmt(today),
+  texts:{}, archives:{}, editing:{}, weeks:{}, lastSent:'', mode:'single', tab:'long', headline:'',
+  baseline: JSON.parse(JSON.stringify(DEFAULT_BASELINE)),
+  activities: JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES)),
+  project: Object.assign({}, DEFAULT_PROJECT),
+  outline:null, view:'daily', wkStart:null
+};
+try{
+  const raw = localStorage.getItem(KEY);
+  if(raw) state = Object.assign(state, JSON.parse(raw));
+}catch(e){}
+if(!state.baseline || !state.baseline.length) state.baseline = JSON.parse(JSON.stringify(DEFAULT_BASELINE));
+if(!state.activities || !state.activities.length) state.activities = JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
+// 旧备份把日期索引表导出为空数组；转为对象才能持久化日期键。
+['texts','archives','editing','weeks'].forEach(key=>{
+  if(!state[key] || Array.isArray(state[key])) state[key] = Object.assign({}, state[key] || {});
+});
+if(!state.project) state.project = Object.assign({}, DEFAULT_PROJECT);
+if(!state.editing) state.editing = {};
+if(!state.weeks) state.weeks = {};
+
+/* ---------------- 云端同步 ---------------- */
+const CLOUD_CFG = { endpoint:'', oauthRelayBaseUrl:'', publishableKey:'' };  /* 离线/本地版：不连接任何云端 */
+const CLOUD = { client:null, ready:false, rowId:null, saving:false, dirty:false, pending:false, lastAt:null, suspend:false, mode:'init', crDoc:null, crWeek:null, crAt:null };
+
+function saveLocalOnly(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(state));
+    // 同步写入共用本地库，避免刷新时旧版本覆盖刚保存的定稿。
+    if(window.LocalStore && !CLOUD.suspend){
+      const db = LocalStore.read();
+      db.project_state = [{id:1, doc:JSON.parse(JSON.stringify(state)), updated_at:new Date().toISOString()}];
+      LocalStore.write(db);
+    }
+  }catch(e){ console.error('日报保存失败',e); }
+}
+
+function setSyncState(kind, msg){
+  CLOUD.mode = kind;
+  const el = document.getElementById('syncPill');
+  if(!el) return;
+  const map = {
+    ok:      ['ok', '已保存到本地 · ' + new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})],
+    saving:  ['', '保存中…'],
+    dirty:   ['', '有修改待保存'],
+    error:   ['', '同步失败，已存本地'],
+    local:   ['', '本地模式（仅本机可见）'],
+    init:    ['', '连接中…']
+  };
+  const v = map[kind] || map.init;
+  el.className = 'pill' + (v[0] ? ' ' + v[0] : '');
+  el.textContent = msg ? v[1] + '：' + msg : v[1];
+  el.title = msg || '';
+}
+
+function initCloud(){
+  if(!window.WorkBuddyCloud){ setSyncState('local'); return; }
+  try{
+    CLOUD.client = WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: CLOUD_CFG.endpoint,
+      oauthRelayBaseUrl: CLOUD_CFG.oauthRelayBaseUrl,
+      publishableKey: CLOUD_CFG.publishableKey
+    });
+    pullCloud(true);
+    pullClientPlan();
+    const pr = document.getElementById('planRefresh');
+    if(pr) pr.onclick = ()=> pullClientPlan(true);
+  }catch(e){
+    setSyncState('local');
+  }
+}
+
+async function pullCloud(first){
+  if(!CLOUD.client) return;
+  pullClientPlan();   // 顺带同步客户版「11 月安排」，与主数据相互独立
+  try{
+    const { data, error } = await CLOUD.client.database
+      .from('project_state').select('id, doc, updated_at').order('id',{ascending:true}).limit(1);
+    if(error) throw error;
+    if(data && data.length){
+      const row = data[0];
+      CLOUD.rowId = row.id;
+      if(CLOUD.lastAt && row.updated_at === CLOUD.lastAt) { CLOUD.ready = true; return; }
+      CLOUD.lastAt = row.updated_at;
+      if(CLOUD.dirty){
+        // 本地已有未保存修改：不回灌远端，直接把本地推上去，避免吃掉用户刚敲的内容
+        CLOUD.ready = true;
+        pushCloud();
+        return;
+      }
+      if(row.doc && typeof row.doc === 'object' && !(first && localStorage.getItem(KEY))) applyRemote(row.doc);
+      CLOUD.ready = true;
+      setSyncState('ok');
+    }else{
+      CLOUD.ready = true;
+      await pushCloud();
+    }
+  }catch(e){
+    CLOUD.ready = false;
+    setSyncState('error', (e && e.message) ? String(e.message).slice(0,40) : '');
+  }
+}
+
+/* ---------- 11 月安排（客户版同步，内部只读） ---------- */
+const PLAN_ST_CLASS = { '排期暂缓':'hold', '待排期':'wait', '需求待确认':'todo', '待会议确认':'meet', '开发中':'dev' };
+const PLAN_ST_DOT = { '排期暂缓':'#A8321F', '待排期':'#9AA5B4', '需求待确认':'#C08A2E', '待会议确认':'#0B4A6F', '开发中':'#1B7A55' };
+
+async function pullClientPlan(manual){
+  if(!CLOUD.client) return;
+  try{
+    const { data, error } = await CLOUD.client.database
+      .from('client_reports').select('week, doc, updated_at').order('week',{ascending:false}).limit(1);
+    if(error) throw error;
+    const row = data && data[0];
+    CLOUD.crDoc  = (row && row.doc && typeof row.doc === 'object') ? row.doc : null;
+    CLOUD.crWeek = row ? row.week : null;
+    CLOUD.crAt   = row ? row.updated_at : null;
+    renderClientPlan();
+    if(manual) toast('已刷新 11 月安排');
+  }catch(e){
+    renderClientPlan('客户版数据读取失败：' + ((e && e.message) ? String(e.message).slice(0,60) : '网络异常'));
+  }
+}
+
+function renderClientPlan(errMsg){
+  const body = document.getElementById('planBody');
+  if(!body) return;
+  const chips = document.getElementById('planChips');
+  const note  = document.getElementById('planWeekNote');
+  const list  = (CLOUD.crDoc && Array.isArray(CLOUD.crDoc.next)) ? CLOUD.crDoc.next : [];
+
+  if(note){
+    note.textContent = CLOUD.crWeek
+      ? ('客户版 ' + CLOUD.crWeek + (CLOUD.crAt ? ' · 同步于 ' + String(CLOUD.crAt).replace('T',' ').slice(5,16) : ''))
+      : '尚未连上客户版数据';
+  }
+  if(!list.length){
+    body.innerHTML = '<tr><td colspan="4" class="hint" style="padding:10px">' + esc(errMsg || '客户版暂未发布 11 月安排。') + '</td></tr>';
+    if(chips) chips.innerHTML = '';
+    return;
+  }
+  const cnt = {};
+  list.forEach(r=>{ const s = (r && r.status) ? r.status : '待排期'; cnt[s] = (cnt[s] || 0) + 1; });
+  if(chips){
+    chips.innerHTML = '<span class="actchip"><b>' + list.length + '</b> 项</span>'
+      + Object.keys(cnt).map(s=> '<span class="actchip"><i style="background:' + (PLAN_ST_DOT[s] || '#9AA5B4') + '"></i>' + esc(s) + ' <b>' + cnt[s] + '</b></span>').join('');
+  }
+  body.innerHTML = list.map((r,i)=>
+    '<tr><td class="n">' + (i+1) + '</td>'
+    + '<td>' + esc(r.item || '') + '</td>'
+    + '<td><span class="planst ' + (PLAN_ST_CLASS[r.status] || 'wait') + '">' + esc(r.status || '待排期') + '</span></td>'
+    + '<td>' + (r.note ? esc(r.note) : '<span class="hint">—</span>') + '</td></tr>'
+  ).join('');
+}
+
+function applyRemote(doc){
+  CLOUD.suspend = true;
+  try{
+    Object.keys(doc).forEach(k=>{ if(doc[k] !== undefined && doc[k] !== null) state[k] = doc[k]; });
+    ['texts','archives','editing','weeks'].forEach(k=>{ if(!state[k] || Array.isArray(state[k])) state[k] = Object.assign({}, state[k] || {}); });
+    if(!state.editing) state.editing = {};
+    if(!state.weeks) state.weeks = {};
+    if(!state.baseline || !state.baseline.length) state.baseline = JSON.parse(JSON.stringify(DEFAULT_BASELINE));
+    if(!state.activities || !state.activities.length) state.activities = JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
+    ensureClientFields(true);
+    saveLocalOnly();
+    rehydrate();
+  }finally{
+    CLOUD.suspend = false;
+  }
+}
+
+function rehydrate(){
+  renderActs(); applyOutline();
+  document.getElementById('datePick').value = state.date;
+  document.getElementById('lastSent').value = state.lastSent || '';
+  document.getElementById('headline').value = state.headline || '';
+  setDate(state.date);
+  renderGantt(); renderHist(); renderSeal(); gen(); renderClientPlan();
+  if(state.view === 'week') renderWeek();
+  if(state.view === 'admin') renderAdmin();
+}
+
+let cloudRetry = 0, cloudRetryTimer = null;
+async function pushCloud(){
+  if(!CLOUD.client){ setSyncState('local'); return; }
+  if(!CLOUD.ready){
+    CLOUD.dirty = true;
+    setSyncState('init', '等待连接');
+    clearTimeout(cloudRetryTimer);
+    cloudRetryTimer = setTimeout(async ()=>{
+      cloudRetry++;
+      if(cloudRetry > 6){ setSyncState('error', '本机存储异常'); return; }
+      await pullCloud();
+      if(CLOUD.ready && CLOUD.dirty) pushCloud();
+    }, 1500);
+    return;
+  }
+  cloudRetry = 0;
+  if(CLOUD.saving){ CLOUD.pending = true; return; }
+  CLOUD.saving = true;
+  setSyncState('saving');
+  const doc = JSON.parse(JSON.stringify(state));
+  try{
+    if(CLOUD.rowId){
+      const { data, error } = await CLOUD.client.database.from('project_state')
+        .update({ doc: doc, updated_at: new Date().toISOString() })
+        .eq('id', CLOUD.rowId).select();
+      if(error) throw error;
+      if(!data || !data.length) throw new Error('无更新权限');
+      if(data[0].updated_at) CLOUD.lastAt = data[0].updated_at;
+    }else{
+      const { data, error } = await CLOUD.client.database.from('project_state')
+        .insert({ doc: doc, updated_by: 'web' }).select();
+      if(error) throw error;
+      CLOUD.rowId = data && data[0] ? data[0].id : null;
+      if(data && data[0] && data[0].updated_at) CLOUD.lastAt = data[0].updated_at;
+    }
+    CLOUD.dirty = false;
+    setSyncState('ok');
+  }catch(e){
+    CLOUD.dirty = true;
+    setSyncState('error', (e && e.message) ? String(e.message).slice(0,40) : '');
+  }finally{
+    CLOUD.saving = false;
+    if(CLOUD.pending){ CLOUD.pending = false; setTimeout(()=>{ if(CLOUD.dirty) pushCloud(); }, 60); }
+  }
+}
+
+let saveTimer = null;
+function save(){
+  saveLocalOnly();
+  if(CLOUD.suspend) return;
+  if(!CLOUD.client){ setSyncState('local'); return; }
+  CLOUD.dirty = true;
+  setSyncState(CLOUD.ready ? 'dirty' : 'init', CLOUD.ready ? '' : '连接中');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=> pushCloud(), 900);
+}
+function saveNow(){
+  saveLocalOnly();
+  if(!CLOUD.client){ setSyncState('local'); toast('本机存储不可用，内容仅在本页面'); return; }
+  CLOUD.dirty = true;
+  clearTimeout(saveTimer);
+  pushCloud();
+  toast('正在保存…');
+}
+document.getElementById('saveAll').onclick = saveNow;
+document.getElementById('actSave').onclick = saveNow;
+
+/* 分类 */
+const KW = {
+  bug:['bug','Bug','BUG','报错','异常','闪退','崩溃','白屏','卡顿','无响应','500','404','乱码','不显示','打不开','重复扣','数据错','修复','复现','复测','定位到','线上故','掉单','丢失'],
+  问题:['没定稿','未定稿','未确认','没确认','待确认','待客户','待定','阻塞','卡住','延期','延迟','风险','催','等客户','方向','依赖','确认中'],
+  商务:['合同','报价','回款','发票','PO','采购','付款','结算','续费','签约','单价','费用','对账','商务','计费','收费','条款','盖章','开票'],
+  开发:['开发','联调','提测','测试','接口','前端','后台','版本','评审','方案','原型','埋点','字段','上线','发布','灰度','发版','部署','代码','功能','需求','配置','取数','合并','分支'],
+  活动:['活动','门店','铺货','铺市','扫码','消费者','导购','奖品','奖券','券','直播','达人','推广','物料','终端','箱码','陈列','线下','上架','数据','投放','核销']
+};
+const PRIORITY = ['bug','问题','商务','开发','活动'];
+function classify(text){
+  const score = {bug:0,问题:0,商务:0,开发:0,活动:0};
+  PRIORITY.forEach(t=> KW[t].forEach(k=>{ if(text.indexOf(k) > -1) score[t] += k.length; }));
+  let best = '开发', bs = 0;
+  PRIORITY.forEach(t=>{ if(score[t] > bs){ bs = score[t]; best = t; } });
+  return best;
+}
+const TAG_RE = /^[\[【](活动|开发|bug|Bug|BUG|问题|商务|节点)[\]】]\s*/;
+function parseLines(raw){
+  if(!raw) return [];
+  return raw.split('\n').map(l=>l.trim()).filter(Boolean).map(line=>{
+    const m = line.match(TAG_RE);
+    if(m){
+      let tag = m[1];
+      if(/^bug$/i.test(tag)) tag = 'bug';
+      return { tag, text: line.slice(m[0].length) };
+    }
+    return { tag: classify(line), text: line };
+  });
+}
+function itemsOf(dateStr){
+  const a = state.archives[dateStr];
+  // 定稿后一旦开始编辑（editing=true），以当前草稿为准，避免改了却读到旧存档
+  if(a && a.items && a.items.length && !state.editing[dateStr]) return { items:a.items, sealed:true };
+  return { items: parseLines(state.texts[dateStr]), sealed:false };
+}
+
+/* ==========================================================
+   视图切换
+   ========================================================== */
+function setView(v){
+  if(!['daily','week','minutes','admin'].includes(v)) v = 'daily';
+  state.view = v; save();
+  if(v !== 'minutes' || !location.hash.startsWith('#minutes')) history.replaceState(null, '', '#'+v);
+  if(v === 'minutes' && window.renderMinutes) window.renderMinutes();
+  $$('.view').forEach(el=> el.classList.toggle('on', el.id === 'view-'+v));
+  $$('nav.tabs button').forEach(b=> b.classList.toggle('on', b.dataset.view === v));
+  if(v==='week') renderWeek();
+  if(v==='admin') renderAdmin();
+}
+$$('nav.tabs button').forEach(b=> b.onclick = ()=> setView(b.dataset.view));
+
+/* ==========================================================
+   日报
+   ========================================================== */
+let OUT = { long:'', short:'' };
+
+function statusText(s){
+  if(!s) return '';
+  return s === '已上线' ? '已上线' : s;
+}
+function isDone(t){ return /已上线|已完备|done/.test(t.s || ''); }
+function isRisky(t){ return /未开始|未定稿|暂停|延迟|未确认|待定|暂未排期/.test(t.s || ''); }
+
+function renderMilestones(){
+  const cur = parseD(state.date);
+  const list = [];
+  for(let i=-1;i<=4;i++){
+    const d = addDays(cur, i);
+    state.baseline.filter(t=> t.d === fmt(d)).forEach(t=> list.push({d, gap:i, t}));
+  }
+  const box = $('#msList');
+  if(!list.length){ box.innerHTML = '<div class="empty-note">当期无排期节点。可在「后台设置」维护任务基线。</div>'; return; }
+  box.innerHTML = list.map(x=>{
+    const label = x.gap===0 ? '今天' : (x.gap<0 ? '已过' : (x.gap===1?'明天':(x.gap===2?'后天':(x.d.getMonth()+1)+'/'+x.d.getDate())));
+    const done = isDone(x.t);
+    return '<div class="ms" style="'+(done?'background:#F3F5F7;border-color:#E5E9ED':'')+'">'
+      + '<span class="d">'+label+'</span>'
+      + '<span class="t">'+x.t.n+'</span>'
+      + '<span class="st">'+(done?'已上线':statusText(x.t.s))+'</span>'
+      + (done?'':'<button data-ins="'+x.t.n+'">写入</button>')
+      + '</div>';
+  }).join('');
+  $$('#msList [data-ins]').forEach(b=>{
+    b.onclick = ()=>{ insertTag('开发'); appendLine('[开发] '+b.dataset.ins+' 已上线'); };
+  });
+}
+
+const ta = $('#input');
+function appendLine(line){
+  const v = ta.value.replace(/\s+$/,'');
+  ta.value = (v ? v+'\n' : '') + line;
+  onInput(); ta.focus(); ta.scrollTop = ta.scrollHeight;
+}
+function insertTag(tag){
+  const st = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+  const needNL = st>0 && v[st-1] !== '\n';
+  const ins = (needNL?'\n':'') + '['+tag+'] ';
+  ta.value = v.slice(0,st) + ins + v.slice(en);
+  ta.selectionStart = ta.selectionEnd = st + ins.length;
+  ta.focus();
+}
+function onInput(){
+  state.texts[state.date] = ta.value;
+  // 已定稿的当天被再次编辑 → 自动解锁为"编辑中"，重新定稿前以新内容为准
+  if(state.archives[state.date] && !state.editing[state.date]){
+    state.editing[state.date] = true;
+    toast('已解锁编辑，改完请重新定稿');
+    renderSeal();
+  }
+  save();
+  $('#cnt').textContent = parseLines(ta.value).length + ' 条';
+  gen();
+}
+ta.addEventListener('input', onInput);
+$$('.tagbtn').forEach(b=> b.onclick = ()=> insertTag(b.dataset.tag));
+
+function collect(){
+  const end = parseD(state.date);
+  let start = end;
+  if(state.mode === 'range' && state.lastSent){
+    const ls = parseD(state.lastSent);
+    if(ls < end) start = addDays(ls, 1);
+  }
+  const days = [];
+  for(let d=new Date(start); d<=end; d=addDays(d,1)){
+    const key = fmt(d);
+    const got = itemsOf(key);
+    if(got.items.length) days.push({ date:new Date(d), items:got.items, sealed:got.sealed });
+  }
+  return days;
+}
+function labelRange(days){
+  if(!days.length){
+    const d = parseD(state.date);
+    return { label:(d.getMonth()+1)+'/'+d.getDate(), week:WEEK[d.getDay()] };
+  }
+  const a = days[0].date, b = days[days.length-1].date;
+  const same = fmt(a) === fmt(b);
+  return {
+    label: same ? (a.getMonth()+1)+'/'+a.getDate() : (a.getMonth()+1)+'/'+a.getDate()+'–'+(b.getMonth()+1)+'/'+b.getDate(),
+    week: WEEK[b.getDay()]
+  };
+}
+
+function gen(){
+  const days = collect();
+  const r = labelRange(days);
+  const items = [];
+  days.forEach(d=> d.items.forEach(it=> items.push(it)));
+  const by = {活动:[], 开发:[], bug:[], 问题:[], 商务:[], 节点:[]};
+  items.forEach(it=> (by[it.tag] || by.开发).push(it.text));
+
+  const cur = parseD(state.date);
+  const todayMs = state.baseline.filter(t=> t.d === fmt(cur) && !isDone(t));
+  const joined = items.map(i=>i.text).join('');
+  const missing = todayMs.filter(t=> joined.indexOf(t.n) === -1);
+
+  const upcoming = [];
+  for(let i=1;i<=3;i++){
+    const d = addDays(cur,i);
+    const ts = state.baseline.filter(t=> t.d === fmt(d) && !isDone(t));
+    if(ts.length) upcoming.push({ label:(d.getMonth()+1)+'/'+d.getDate(), names:ts.map(t=>t.n) });
+  }
+
+  const doing = state.baseline.filter(t=> /开发中/.test(t.s||'')).length;
+  const blocked = state.baseline.filter(t=> isRisky(t)).length;
+  const headline = (state.headline||'').trim()
+    || ('今日上线 '+todayMs.length+' 项 · 在研 '+doing+' 项 · Bug '+by.bug.length+' 条 · 阻塞 '+blocked+' 条');
+
+  const L = [];
+  L.push('【拜耳项目日报】'+r.label + (r.week?'（'+r.week+'）':''));
+  L.push('要点：'+headline);
+  L.push('————————————');
+
+  let idx = 0;
+  const secs = [
+    {t:'活动线', arr:by.活动},
+    {t:'开发线', arr:by.开发},
+    {t:'Bug 与线上问题', arr:by.bug},
+    {t:'问题与阻塞', arr:by.问题},
+    {t:'商务', arr:by.商务}
+  ];
+  if(missing.length && !by.开发.join('').match(/上线/)){
+    (secs[1].arr = secs[1].arr.slice()).push('排期节点：'+missing.map(t=>t.n).join('、')+' 今日到期');
+  }
+  secs.forEach(s=>{
+    if(!s.arr.length) return;
+    L.push('');
+    L.push(CN[idx++]+'、'+s.t);
+    s.arr.forEach(t=> L.push('· '+t));
+  });
+  if(upcoming.length || by.节点.length){
+    L.push('');
+    L.push(CN[idx++]+'、节点与下一步');
+    upcoming.forEach(u=> L.push('· '+u.label+' '+u.names.join('、')+' 计划上线'));
+    by.节点.forEach(t=> L.push('· '+t));
+  }
+  if(days.length > 1){ L.push(''); L.push('（含 '+days.length+' 天累计内容，合并发布）'); }
+
+  const s = ['拜耳 '+r.label];
+  if(todayMs.length) s.push('上线 '+todayMs.length+' 项');
+  if(doing) s.push('在研 '+doing+' 项');
+  if(by.bug.length) s.push('Bug '+by.bug.length+' 条');
+  if(by.问题.length) s.push('阻塞：'+by.问题[0].slice(0,16));
+  else if(blocked) s.push('阻塞 '+blocked+' 项待解');
+  if(upcoming.length) s.push('下一节点 '+upcoming[0].label+' '+upcoming[0].names[0]);
+  if(!items.length) s.push('今日无新增，按计划推进');
+
+  OUT.long = L.join('\n');
+  OUT.short = s.join('｜');
+  renderPreview();
+}
+
+function renderPreview(){
+  const txt = state.tab === 'long' ? OUT.long : OUT.short;
+  $('#preview').textContent = txt || '左侧填两行，这里就会出现可直接粘贴到群的日报。';
+  $('#lenNote').textContent = txt ? txt.length + ' 字' : '';
+}
+$$('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    $$('.tab').forEach(x=> x.classList.remove('on'));
+    t.classList.add('on'); state.tab = t.dataset.tab; save(); renderPreview();
+  };
+});
+
+/* 复制 / toast */
+let toastTimer;
+function toast(msg){
+  const el = $('#toast'); if(!el) return;
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.classList.remove('show'), 1900);
+}
+function copyText(txt, btn, okMsg){
+  if(!txt){ toast('还没有内容'); return; }
+  const done = ()=>{ toast(okMsg||'已复制，去群里粘贴'); if(btn){ const t0 = btn.textContent; btn.textContent = '已复制'; setTimeout(()=> btn.textContent = t0, 1300); } };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=> fallbackCopy(txt, done));
+  } else fallbackCopy(txt, done);
+}
+function fallbackCopy(txt, done){
+  const t = document.createElement('textarea');
+  t.value = txt; t.style.position='fixed'; t.style.opacity='0';
+  document.body.appendChild(t); t.select();
+  try{ document.execCommand('copy'); done(); }catch(e){ toast('请手动选中复制'); }
+  document.body.removeChild(t);
+}
+$('#copyTop').onclick = e => copyText(state.tab==='long'?OUT.long:OUT.short, e.currentTarget);
+$('#copyLong').onclick = e => { state.tab='long'; syncTab(); copyText(OUT.long, e.currentTarget); };
+$('#copyShort').onclick = e => { state.tab='short'; syncTab(); copyText(OUT.short, e.currentTarget); };
+function syncTab(){
+  $$('.tab').forEach(x=> x.classList.toggle('on', x.dataset.tab === state.tab));
+  renderPreview();
+}
+
+/* 定稿存档 */
+$('#sealBtn').onclick = ()=>{
+  const days = collect();
+  const items = [];
+  days.forEach(d=> d.items.forEach(it=> items.push(it)));
+  if(!items.length){ toast('当天还没有内容，先填两行'); return; }
+  const rec = { raw:ta.value, long:OUT.long, short:OUT.short, items:items, at:new Date().toLocaleString('zh-CN',{hour12:false}), span:days.length };
+  const exist = state.archives[state.date];
+  if(exist && !window.confirm('这一天已经定稿过一次，用当前内容覆盖？')) return;
+  state.archives[state.date] = rec;
+  delete state.editing[state.date];
+  save();
+  renderSeal(); renderHist(); renderWeek();
+  toast('已定稿保存，可进「周报」查看汇总');
+};
+function renderSeal(){
+  const a = state.archives[state.date];
+  const el = $('#sealState');
+  const editingNow = !!state.editing[state.date];
+  $('#editDayBtn').style.display = a && !editingNow ? '' : 'none';
+  $('#unsealBtn').style.display = a ? '' : 'none';
+  $('#delDayBtn').style.display = (a || (state.texts[state.date]||'').trim()) ? '' : 'none';
+  if(a && editingNow){
+    el.innerHTML = '<span class="pill" style="background:#FDF1DE;border-color:#EFDCC2;color:#9A5B00">编辑中 · 原定稿已解锁，改完请重新定稿</span>';
+    $('#sealBtn').textContent = '重新定稿并保存';
+  }else if(a){
+    el.innerHTML = '<span class="pill ok">已定稿 · '+a.at+'（'+a.items.length+' 条）</span>　<span class="hint">点击「修改日报」继续编辑，完成后重新定稿保存</span>';
+    $('#sealBtn').textContent = '重新定稿并保存';
+  }else{
+    el.textContent = '当日尚未定稿。定稿后自动进入周报统计。';
+    $('#sealBtn').textContent = '定稿并保存';
+  }
+}
+/* 已保存日报的明确修改入口，保留原存档直到重新定稿。 */
+function editDaily(date){
+  setDate(date);
+  if(state.archives[date]) state.editing[date] = true;
+  setView('daily');
+  save(); renderSeal(); renderHist(); gen();
+  ta.scrollIntoView({behavior:'smooth', block:'center'});
+  ta.focus();
+  toast('可修改日报，完成后点击「重新定稿并保存」');
+}
+$('#editDayBtn').onclick = ()=> editDaily(state.date);
+/* 取消定稿：保留内容，退回草稿 */
+$('#unsealBtn').onclick = ()=>{
+  if(!state.archives[state.date]) return;
+  if(!window.confirm('取消「'+state.date+'」的定稿？内容会保留为草稿，可以继续改。')) return;
+  delete state.archives[state.date];
+  delete state.editing[state.date];
+  save(); renderSeal(); renderHist(); renderWeek();
+  toast('已取消定稿，现在是草稿');
+};
+/* 删除当天：碎片与定稿一起清掉 */
+$('#delDayBtn').onclick = ()=>{
+  const a = state.archives[state.date];
+  const t = (state.texts[state.date]||'').trim();
+  if(!a && !t) return;
+  const msg = '删除「'+state.date+'」的全部记录？\n'
+    + (a ? '· 已定稿日报（'+a.items.length+' 条）\n' : '')
+    + (t ? '· 当天碎片（'+parseLines(t).length+' 条）\n' : '')
+    + '\n删除后无法恢复。';
+  if(!window.confirm(msg)) return;
+  delete state.archives[state.date];
+  delete state.texts[state.date];
+  delete state.editing[state.date];
+  ta.value = '';
+  save(); renderSeal(); renderHist(); renderWeek(); onInput();
+  toast('已删除当天记录');
+};
+$('#markSent').onclick = ()=>{
+  state.lastSent = state.date; $('#lastSent').value = state.date; save();
+  toast('已记为发布日 '+state.date.slice(5));
+};
+
+/* 甘特（支持在线编辑） */
+const GSTATUS = ['待排期','方案中','开发中','联调中','待上线','已上线','暂停','延迟','已完备','已取消'];
+let GE = { on:false, draft:null, days:null };
+
+function calcGanttDays(){
+  const dated = state.baseline.filter(t=>t.d).map(t=>t.d).sort();
+  let days = [];
+  if(dated.length){
+    const a = parseD(dated[0]), b = parseD(dated[dated.length-1]);
+    let cur = new Date(a);
+    while(cur <= b && days.length < 31){ days.push(new Date(cur)); cur = addDays(cur,1); }
+  }else{
+    const cur = parseD(state.date);
+    for(let i=-3;i<=7;i++) days.push(addDays(cur,i));
+  }
+  if(!days.length) days = [parseD(state.date)];
+  return days;
+}
+function statusOptions(cur){
+  const list = GSTATUS.slice();
+  if(cur && list.indexOf(cur) < 0) list.unshift(cur);
+  return list.map(s=> '<option'+(s===cur?' selected':'')+'>'+s+'</option>').join('');
+}
+
+function renderGantt(){
+  const days = GE.on ? GE.days : calcGanttDays();
+  const first = days[0], last = days[days.length-1];
+  $('#ganttRange').textContent = (first.getMonth()+1)+'/'+first.getDate()+' – '+(last.getMonth()+1)+'/'+last.getDate()+'（'+days.length+' 天）';
+
+  const list = GE.on ? GE.draft : state.baseline;
+  const todayKey = fmt(new Date());
+  const cols = GE.on ? '186px repeat('+days.length+', 1fr) 26px' : '150px repeat('+days.length+', 1fr)';
+
+  let rows = list.map((t,i)=> ({t, i}));
+  if(GE.on){
+    rows.sort((a,b)=>{
+      const x = a.t.d || '9999-99-99', y = b.t.d || '9999-99-99';
+      return x < y ? -1 : (x > y ? 1 : 0);
+    });
+  }else{
+    rows = rows.filter(r=> r.t.d && days.some(d=> fmt(d) === r.t.d))
+      .sort((a,b)=> a.t.d < b.t.d ? -1 : 1);
+  }
+
+  let html = '<div class="gtable">';
+  html += '<div class="grow head" style="grid-template-columns:'+cols+'">';
+  html += '<div class="gname" style="font-size:10px;color:#8496A4">'+(GE.on?'任务 / 状态':'任务 / 日期')+'</div>';
+  days.forEach(d=>{
+    const isT = fmt(d) === todayKey;
+    html += '<div class="gcell head-cell'+(isT?' hot':'')+'" style="'+(isT?'background:#FBF3E4;border-radius:4px 4px 0 0':'')+'">'+d.getDate()+'</div>';
+  });
+  if(GE.on) html += '<div class="gcell head-cell"></div>';
+  html += '</div>';
+
+  if(!rows.length){
+    html += '<div class="empty-note">'+(GE.on?'还没有任务，点「+ 新增任务」开始。':'该区间没有排期任务。')+'</div>';
+  }
+
+  rows.forEach(r=>{
+    const t = r.t, i = r.i, done = isDone(t), risky = isRisky(t);
+    html += '<div class="grow'+(GE.on?' edit':'')+'" style="grid-template-columns:'+cols+'">';
+    if(GE.on){
+      html += '<div class="gname-edit">'
+        + '<input data-nm="'+i+'" value="'+esc(t.n)+'" title="改任务名">'
+        + '<select data-st="'+i+'" title="改状态">'+statusOptions(t.s)+'</select>'
+        + '</div>';
+    }else{
+      html += '<div class="gname" title="'+esc(t.n)+'">'+esc(t.n)+'</div>';
+    }
+    days.forEach(d=>{
+      const key = fmt(d);
+      const isT = key === t.d;
+      const isToday = key === todayKey;
+      if(GE.on){
+        html += '<div class="gcell pick'+(isT?' armed':'')+(isToday?' today':'')+'" data-i="'+i+'" data-day="'+key+'" title="点一下设为上线日，再点取消">'
+          + (isT ? '<span class="gmile'+(done?' done':'')+'">'+d.getDate()+'</span>' : '')
+          + '</div>';
+      }else{
+        html += '<div class="gcell'+(isToday?' today':'')+'">';
+        if(isT){
+          const cls = done ? 'gmile done' : (risky ? 'gmile warn' : 'gmile');
+          html += '<span class="'+cls+'">'+(done?'上线':(d.getMonth()+1)+'/'+d.getDate())+'</span>';
+        }
+        html += '</div>';
+      }
+    });
+    if(GE.on) html += '<button class="gdel" data-del="'+i+'" title="删除该任务">×</button>';
+    html += '</div>';
+  });
+  html += '</div>';
+  $('#gantt').innerHTML = html;
+
+  if(GE.on){
+    $$('#gantt [data-nm]').forEach(inp=>{
+      inp.oninput = ()=>{ GE.draft[+inp.dataset.nm].n = inp.value; };
+    });
+    $$('#gantt [data-st]').forEach(sel=>{
+      sel.onchange = ()=>{
+        const i = +sel.dataset.st;
+        GE.draft[i].s = sel.value;
+        renderGantt();
+      };
+    });
+    $$('#gantt .gcell.pick').forEach(c=>{
+      c.onclick = ()=>{
+        const i = +c.dataset.i, day = c.dataset.day;
+        GE.draft[i].d = (GE.draft[i].d === day) ? null : day;
+        renderGantt();
+      };
+    });
+    $$('#gantt [data-del]').forEach(b=>{
+      b.onclick = ()=>{
+        const i = +b.dataset.del;
+        if(!window.confirm('删除任务「'+GE.draft[i].n+'」？')) return;
+        GE.draft.splice(i,1);
+        renderGantt();
+      };
+    });
+  }
+}
+
+function ganttMode(on){
+  GE.on = on;
+  if(on){
+    GE.draft = JSON.parse(JSON.stringify(state.baseline));
+    GE.days = calcGanttDays();
+    $('#ganttEditBtn').style.display = 'none';
+    ['ganttSaveBtn','ganttCancelBtn','ganttAddBtn'].forEach(id=> document.getElementById(id).style.display = '');
+    $('#ganttHint').innerHTML = '编辑中：点 <b>格子</b> 设上线日（再点取消）· 改名称/状态下拉 · × 删除';
+  }else{
+    GE.draft = null; GE.days = null;
+    $('#ganttEditBtn').style.display = '';
+    ['ganttSaveBtn','ganttCancelBtn','ganttAddBtn'].forEach(id=> document.getElementById(id).style.display = 'none');
+    $('#ganttHint').textContent = '点「编辑甘特」可直接改日期、改名、改状态、删任务';
+  }
+  renderGantt();
+}
+
+$('#ganttEditBtn').onclick = ()=> ganttMode(true);
+$('#ganttCancelBtn').onclick = ()=>{ ganttMode(false); toast('已取消，未做修改'); };
+$('#ganttSaveBtn').onclick = ()=>{
+  state.baseline = GE.draft;
+  ganttMode(false);
+  save();
+  renderMilestones(); renderWeek(); renderAdmin();
+  toast('甘特已保存，节点与周报同步更新');
+};
+$('#ganttAddBtn').onclick = ()=>{
+  GE.draft.push({n:'新任务', line:'活动', d:null, s:'待排期'});
+  renderGantt();
+  const box = $('#gantt'); box.scrollTop = box.scrollHeight;
+};
+
+/* 历史 */
+function renderHist(){
+  const keys = Object.keys(Object.assign({}, state.texts, state.archives))
+    .filter(k=> (state.texts[k] && state.texts[k].trim()) || state.archives[k])
+    .sort().reverse().slice(0,14);
+  const box = $('#hist');
+  if(!keys.length){ box.innerHTML = '<div class="empty-note">还没有记录。填完第一条就会出现在这里。</div>'; return; }
+  box.innerHTML = keys.map(k=>{
+    const a = state.archives[k];
+    const items = a ? a.items : parseLines(state.texts[k]);
+    const first = items.length ? items[0].text : '（空）';
+    const badge = a ? '<span class="badge sealed">已定稿</span>' : '<span class="badge draft">草稿</span>';
+    return '<div class="hitem" data-k="'+k+'"><span class="hd">'+k.slice(5)+'</span>'
+      + '<span class="hx">'+esc(first)+'</span>'+ badge
+      + '<span class="hact"><button data-editday="'+k+'" title="修改日报">修改日报</button>'
+      + '<button data-delday="'+k+'" title="删除当天">删</button></span></div>';
+  }).join('');
+  $$('#hist [data-k]').forEach(el=> el.onclick = ()=> setDate(el.dataset.k));
+  $$('#hist [data-editday]').forEach(b=>{
+    b.onclick = e=>{
+      e.stopPropagation();
+      editDaily(b.dataset.editday);
+      const left = document.querySelector('textarea#input');
+      if(left){ left.focus(); left.scrollTop = left.scrollHeight; }
+      toast('已打开 '+b.dataset.editday.slice(5)+'，可直接修改');
+    };
+  });
+  $$('#hist [data-delday]').forEach(b=>{
+    b.onclick = e=>{
+      e.stopPropagation();
+      const k = b.dataset.delday;
+      const a = state.archives[k];
+      const t = (state.texts[k]||'').trim();
+      if(!a && !t){ renderHist(); return; }
+      const msg = '删除「'+k+'」的全部记录？\n'
+        + (a ? '· 已定稿日报（'+a.items.length+' 条）\n' : '')
+        + (t ? '· 当天碎片（'+parseLines(t).length+' 条）\n' : '')
+        + '\n删除后无法恢复。';
+      if(!window.confirm(msg)) return;
+      delete state.archives[k]; delete state.texts[k]; delete state.editing[k];
+      if(k === state.date){ ta.value = ''; }
+      save(); renderHist(); renderSeal(); renderWeek();
+      if(k === state.date) onInput();
+      toast('已删除 '+k.slice(5));
+    };
+  });
+}
+
+/* 日期 */
+function setDate(v){
+  state.date = v;
+  $('#datePick').value = v;
+  const d = parseD(v);
+  $('#weekPill').innerHTML = '<b>'+WEEK[d.getDay()]+'</b>';
+  const archived = state.archives[v];
+  ta.value = state.texts[v] !== undefined ? state.texts[v] : (archived ? (archived.raw !== undefined ? archived.raw : (archived.items || []).map(it=>'['+it.tag+'] '+it.text).join('\n')) : '');
+  $('#headline').value = state.headline || '';
+  save(); renderMilestones(); renderGantt();
+  $('#cnt').textContent = parseLines(ta.value).length + ' 条';
+  gen(); renderHist(); renderSeal();
+}
+$('#datePick').onchange = e => setDate(e.target.value);
+$('#lastSent').onchange = e => { state.lastSent = e.target.value; save(); gen(); };
+$('#mode').onchange = e => { state.mode = e.target.value; save(); gen(); };
+$('#headline').oninput = e => { state.headline = e.target.value; save(); gen(); };
+$('#goWeek').onclick = ()=> setView('week');
+
+/* 提纲编辑 */
+const OUTLINE_EL = $('#outlineBox');
+const BODIES = $$('#outlineBox .body');
+const OUTLINE_DEFAULT = BODIES.map(b=> b.innerHTML);
+let outlineEditing = false;
+function applyOutline(){
+  if(Array.isArray(state.outline)){
+    BODIES.forEach((b,i)=>{ if(typeof state.outline[i] === 'string' && state.outline[i].trim()) b.innerHTML = state.outline[i]; });
+  }
+}
+function setOutlineEdit(on){
+  outlineEditing = on;
+  BODIES.forEach(b=> on ? b.setAttribute('contenteditable','true') : b.removeAttribute('contenteditable'));
+  const btn = $('#editOutline');
+  if(on){
+    $$('#outlineBox details').forEach(d=> d.open = true);
+    btn.textContent = '完成并保存'; btn.classList.add('on');
+    toast('现在可以直接改说明，改完点「完成并保存」');
+  }else{
+    state.outline = BODIES.map(b=> b.innerHTML); save();
+    btn.textContent = '编辑说明'; btn.classList.remove('on');
+    toast('说明已保存');
+  }
+}
+$('#editOutline').onclick = e => { e.preventDefault(); e.stopPropagation(); setOutlineEdit(!outlineEditing); };
+$('#resetOutline').onclick = e => {
+  e.preventDefault(); e.stopPropagation();
+  if(!window.confirm('恢复成默认的提纲说明？你的修改会丢失。')) return;
+  BODIES.forEach((b,i)=> b.innerHTML = OUTLINE_DEFAULT[i]);
+  state.outline = null; save(); toast('已恢复默认');
+};
+
+/* ==========================================================
+   活动说明表（三类活动）
+   ========================================================== */
+function renderActs(){
+  const body = $('#actBody');
+  if(!body) return;
+  body.innerHTML = state.activities.map((a,i)=>{
+    const sc = ACT_ST_CLASS[a.status] || '';
+    const extraType = ACT_TYPES.indexOf(a.type) < 0 && a.type ? '<option selected>'+esc(a.type)+'</option>' : '';
+    return '<tr data-i="'+i+'">'
+      + '<td><select data-f="type">'+ACT_TYPES.map(t=>'<option'+(a.type===t?' selected':'')+'>'+t+'</option>').join('')+extraType+'</select></td>'
+      + '<td><input data-f="area" value="'+esc(a.area)+'" placeholder="如：东北大区"></td>'
+      + '<td><select data-f="status" class="'+sc+'">'+ACT_STATUS.map(s=>'<option'+(a.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></td>'
+      + '<td><input data-f="prod" value="'+esc(a.prod)+'" placeholder="如：靓可丰 / 稳腾"></td>'
+      + '<td><input data-f="start" value="'+esc(a.start)+'" placeholder="2026-10-30"></td>'
+      + '<td><input data-f="note" value="'+esc(a.note)+'" placeholder="内部备注（不对外）"></td>'
+      + '<td style="text-align:center"><input type="checkbox" data-f="clientShow"'+(a.clientShow?' checked':'')+' title="勾选后出现在客户版"></td>'
+      + '<td><input data-f="pubNote" value="'+esc(a.pubNote||'')+'" placeholder="给客户看的备注，留空则不显示"></td>'
+      + '<td><button class="actdel" data-del="'+i+'" title="删除该行">×</button></td>'
+      + '</tr>';
+  }).join('');
+  $$('#actBody [data-del]').forEach(b=>{
+    b.onclick = ()=>{
+      const i = +b.dataset.del;
+      if(!window.confirm('删除「'+state.activities[i].type+'」这一行？')) return;
+      state.activities.splice(i,1); save(); renderActs();
+    };
+  });
+  renderActSum();
+}
+function renderActSum(){
+  const box = $('#actSum');
+  if(!box) return;
+  const cnt = {};
+  state.activities.forEach(a=>{ cnt[a.status] = (cnt[a.status]||0)+1; });
+  const types = [];
+  state.activities.forEach(a=>{ if(a.type && types.indexOf(a.type) < 0) types.push(a.type); });
+  let html = '<span class="actchip"><b>'+types.length+'</b> 类活动 · <b>'+state.activities.length+'</b> 条记录</span>';
+  ACT_STATUS.forEach(s=>{
+    if(!cnt[s]) return;
+    html += '<span class="actchip"><i style="background:'+(ACT_ST_DOT[s]||'#8496A4')+'"></i>'+s+' <b>'+cnt[s]+'</b></span>';
+  });
+  box.innerHTML = html;
+}
+function actField(e){
+  const el = e.target, f = el.dataset.f;
+  if(!f) return;
+  const tr = el.closest('tr');
+  if(!tr) return;
+  const i = +tr.dataset.i;
+  state.activities[i][f] = (el.type === 'checkbox') ? el.checked : el.value;
+  save();
+  if(f === 'status'){
+    el.className = ACT_ST_CLASS[el.value] || '';
+    renderActSum();
+  }
+}
+$('#actBody').addEventListener('input', actField);
+$('#actBody').addEventListener('change', actField);
+$('#actAdd').onclick = ()=>{
+  state.activities.push({type:'码上有礼', area:'', status:'计划上线', prod:'', start:'', note:''});
+  save(); renderActs();
+  const box = $('.actwrap'); if(box) box.scrollTop = box.scrollHeight;
+};
+$('#actReset').onclick = ()=>{
+  if(!window.confirm('恢复成三类活动的默认示例？当前修改会丢失。')) return;
+  state.activities = JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
+  save(); renderActs(); toast('已恢复默认');
+};
+$('#actToDaily').onclick = ()=>{
+  const lines = state.activities.filter(a=> a.type).map(a=>{
+    let s = '[活动] ' + a.type;
+    if(a.area) s += '（'+a.area+'）';
+    if(a.status) s += ' ' + a.status;
+    const extra = [];
+    if(a.prod) extra.push('涉及产品：'+a.prod);
+    if(a.start) extra.push('启动：'+a.start);
+    if(extra.length) s += '｜' + extra.join('，');
+    if(a.note) s += '｜' + a.note;
+    return s;
+  });
+  if(!lines.length){ toast('活动表是空的'); return; }
+  const v = ta.value.replace(/\s+$/,'');
+  ta.value = (v ? v+'\n' : '') + lines.join('\n');
+  onInput();
+  toast('已写入今天碎片 '+lines.length+' 条');
+};
+
+
+/* ==========================================================
+   周报
+   ========================================================== */
+function mondayOf(d){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const w = x.getDay() === 0 ? 7 : x.getDay();
+  return addDays(x, 1 - w);
+}
+function weekDays(){
+  const start = state.wkStart ? parseD(state.wkStart) : mondayOf(parseD(state.date));
+  const arr = [];
+  for(let i=0;i<7;i++) arr.push(addDays(start,i));
+  return arr;
+}
+let WK = { text:'', stats:null };
+
+function computeWeek(){
+  const days = weekDays();
+  const counts = {活动:0, 开发:0, bug:0, 问题:0, 商务:0};
+  const perDay = days.map(d=>{
+    const k = fmt(d), got = itemsOf(k);
+    got.items.forEach(it=>{ if(counts[it.tag] !== undefined) counts[it.tag]++; });
+    return { date:d, key:k, items:got.items, sealed:got.sealed };
+  });
+  const all = [];
+  perDay.forEach(p=> p.items.forEach(it=> all.push(Object.assign({date:p.key}, it))));
+  const by = {活动:[], 开发:[], bug:[], 问题:[], 商务:[]};
+  all.forEach(it=> { if(by[it.tag]) by[it.tag].push(it); });
+  const nodes = state.baseline.filter(t=> t.d && days.some(d=> fmt(d) === t.d));
+  return { days, perDay, all, by, counts, nodes };
+}
+
+function renderWeek(){
+  const w = computeWeek();
+  const days = w.days;
+  const a = days[0], b = days[6];
+  const weekNo = (()=>{
+    const start = new Date(a.getFullYear(),0,1);
+    return Math.ceil((((a - start)/86400000) + start.getDay()+1)/7);
+  })();
+  $('#wkRange').textContent = (a.getMonth()+1)+'/'+a.getDate()+' – '+(b.getMonth()+1)+'/'+b.getDate()+'（第'+weekNo+'周）';
+  const sealedN = w.perDay.filter(p=>p.sealed).length;
+  const filledN = w.perDay.filter(p=>p.items.length).length;
+  $('#wkSeal').innerHTML = '定稿 <b>'+sealedN+'</b> / 7 天';
+  $('#wkCover').innerHTML = '有记录 <b>'+filledN+'</b> 天';
+
+  $('#stItems').textContent = w.all.length;
+  $('#stItemsSub').textContent = '条 · 活动'+w.counts.活动+' 开发'+w.counts.开发+' Bug'+w.counts.bug;
+  const doneNodes = w.nodes.filter(isDone).length;
+  $('#stNodes').textContent = w.nodes.length;
+  $('#stNodesSub').textContent = '项 · 已上线 '+doneNodes;
+  $('#stBug').textContent = w.counts.bug;
+  $('#stSeal').textContent = sealedN+'/7';
+
+  WK.stats = w;
+  WK.text = buildWeekText(w);
+  paintWeek();
+
+  drawC1(w); drawC2(w); drawC3(w);
+}
+
+/* ---- 周报的保存 / 编辑 / 删除 ---- */
+let wkEditing = false;
+function wkKey(){ return fmt(weekDays()[0]); }
+function wkRecord(){ return state.weeks[wkKey()]; }
+function currentWeekText(){
+  if(wkEditing){
+    const el = $('#wkPreview');
+    return (el.innerText || '').trim();
+  }
+  const r = wkRecord();
+  return r ? r.long : WK.text;
+}
+function paintWeek(){
+  const el = $('#wkPreview');
+  if(!el) return;
+  const r = wkRecord();
+  if(wkEditing){
+    if(!el.isContentEditable){
+      el.setAttribute('contenteditable','true');
+      el.textContent = r ? r.long : WK.text;
+    }
+    $('#wkEdit').textContent = '保存修改';
+    $('#wkEdit').classList.add('on');
+    $('#wkDoc').innerHTML = '编辑中 · 改完点「保存修改」';
+    $('#wkLen').textContent = ((el.innerText||'').trim()).length + ' 字';
+  }else{
+    el.removeAttribute('contenteditable');
+    el.textContent = r ? r.long : WK.text;
+    $('#wkEdit').textContent = '编辑周报';
+    $('#wkEdit').classList.remove('on');
+    $('#wkDoc').innerHTML = r
+      ? '已保存 <b>'+r.at.slice(5)+'</b>'
+      : '自动生成（未保存）';
+    $('#wkLen').textContent = (r ? r.long : WK.text).length + ' 字';
+  }
+}
+$('#wkEdit').onclick = ()=>{
+  if(wkEditing){
+    const txt = (($('#wkPreview').innerText) || '').trim();
+    if(!txt){ toast('内容不能为空'); return; }
+    state.weeks[wkKey()] = { long:txt, at:new Date().toLocaleString('zh-CN',{hour12:false}) };
+    wkEditing = false; save(); paintWeek();
+    toast('周报已保存（编辑内容已存档）');
+  }else{
+    wkEditing = true; paintWeek();
+    const el = $('#wkPreview');
+    el.focus();
+    if(window.getSelection){
+      const rng = document.createRange();
+      rng.selectNodeContents(el);
+      rng.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(rng);
+    }
+    toast('现在可以直接改周报正文');
+  }
+};
+$('#wkRegen').onclick = ()=>{
+  if(wkRecord() && !window.confirm('重新生成会按本周日报覆盖已保存的周报，继续？')) return;
+  delete state.weeks[wkKey()];
+  wkEditing = false; save(); renderWeek();
+  toast('已按本周日报重新生成');
+};
+$('#wkDel').onclick = ()=>{
+  if(!wkRecord()){ toast('本周还没有保存过周报'); return; }
+  if(!window.confirm('删除本周已保存的周报？\n删除后恢复为按日报自动生成。')) return;
+  delete state.weeks[wkKey()];
+  wkEditing = false; save(); renderWeek();
+  toast('已删除本周周报');
+};
+
+function buildWeekText(w){
+  const days = w.days, a = days[0], b = days[6];
+  const sealedN = w.perDay.filter(p=>p.sealed).length;
+  const L = [];
+  L.push('【'+state.project.name+'周报】'+(a.getMonth()+1)+'/'+a.getDate()+'–'+(b.getMonth()+1)+'/'+b.getDate());
+  L.push('阶段：'+state.project.stage+'｜预计收尾 '+state.project.end);
+  L.push('————————————');
+  L.push('');
+  L.push('一、本周概览');
+  L.push('· 记录 '+w.all.length+' 条：'+DIMS.map(d=>d.label+' '+w.counts[d.k]).join(' / '));
+  const doneN = w.nodes.filter(isDone).length;
+  L.push('· 计划上线节点 '+w.nodes.length+' 项，已完成 '+doneN+' 项');
+  L.push('· 日报定稿 '+sealedN+'/7 天'+(sealedN<5?'（其余为草稿记录）':''));
+  let idx = 1;
+  const secs = [
+    {t:'活动线', arr:w.by.活动},
+    {t:'开发线', arr:w.by.开发},
+    {t:'Bug 与线上问题', arr:w.by.bug},
+    {t:'问题与阻塞', arr:w.by.问题},
+    {t:'商务', arr:w.by.商务}
+  ];
+  secs.forEach(s=>{
+    if(!s.arr.length) return;
+    L.push('');
+    L.push(CN[idx++]+'、'+s.t);
+    const show = s.arr.slice(0,8);
+    show.forEach(it=> L.push('· '+(it.date.slice(5).replace('-','/'))+' '+it.text));
+    if(s.arr.length > 8) L.push('· 另有 '+(s.arr.length-8)+' 条同类事项');
+  });
+  const next = state.baseline
+    .filter(t=> t.d && !isDone(t) && parseD(t.d) > b && parseD(t.d) <= addDays(b,10))
+    .sort((x,y)=> x.d < y.d ? -1 : 1).slice(0,6);
+  if(next.length){
+    L.push('');
+    L.push(CN[idx++]+'、下周节点');
+    next.forEach(t=>{
+      const d = parseD(t.d);
+      L.push('· '+(d.getMonth()+1)+'/'+d.getDate()+' '+t.n+'（'+statusText(t.s)+'）');
+    });
+  }
+  const risk = state.baseline.filter(t=> isRisky(t)).slice(0,5);
+  if(risk.length){
+    L.push('');
+    L.push(CN[idx++]+'、风险提示');
+    risk.forEach(t=> L.push('· '+t.n+'：'+statusText(t.s)));
+  }
+  return L.join('\n');
+}
+
+/* ---- 图表 ---- */
+function setupCanvas(id, h){
+  const cv = document.getElementById(id);
+  const parent = cv.parentElement;
+  let w = parent.clientWidth - 32;
+  if(!w || w < 200) w = 620;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.floor(w*dpr); cv.height = Math.floor(h*dpr);
+  cv.style.width = w+'px'; cv.style.height = h+'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  ctx.textBaseline = 'middle';
+  return {ctx, w, h};
+}
+const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+
+function roundRect(ctx,x,y,w,h,r){
+  if(h < r*2) r = h/2;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawC1(w){
+  const {ctx, w:W, h:H} = setupCanvas('c1', 250);
+  const padL = 34, padR = 12, padT = 16, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const totals = w.perDay.map(p=> p.items.length);
+  const max = Math.max(4, Math.ceil(Math.max.apply(null, totals)/4)*4);
+  ctx.strokeStyle = '#EEF1F5'; ctx.lineWidth = 1;
+  ctx.font = '10px '+FONT; ctx.fillStyle = '#8496A4'; ctx.textAlign = 'right';
+  for(let i=0;i<=4;i++){
+    const y = padT + plotH - plotH*i/4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL+plotW, y); ctx.stroke();
+    ctx.fillText(String(Math.round(max*i/4)), padL-6, y);
+  }
+  const bw = plotW/7, barW = Math.min(30, bw*0.46);
+  w.perDay.forEach((p,i)=>{
+    const cx = padL + bw*i + bw/2;
+    let acc = 0;
+    const cnt = {活动:0, 开发:0, bug:0, 问题:0, 商务:0};
+    p.items.forEach(it=>{ if(cnt[it.tag] !== undefined) cnt[it.tag]++; });
+    DIMS.forEach(d=>{
+      const v = cnt[d.k];
+      if(!v) return;
+      const hgt = plotH * v / max;
+      const y = padT + plotH - plotH*(acc+v)/max;
+      ctx.fillStyle = d.color;
+      roundRect(ctx, cx-barW/2, y, barW, hgt, 2);
+      acc += v;
+    });
+    ctx.fillStyle = '#8496A4'; ctx.font = '10px '+FONT; ctx.textAlign = 'center';
+    ctx.fillText((p.date.getMonth()+1)+'/'+p.date.getDate(), cx, padT+plotH+13);
+    if(totalOf(p)) { ctx.fillStyle = '#4A5A68'; ctx.font = '600 10px '+FONT; ctx.fillText(String(totalOf(p)), cx, padT+plotH - plotH*totalOf(p)/max - 9); }
+  });
+  // 图例
+  let lx = padL;
+  ctx.textAlign = 'left'; ctx.font = '10px '+FONT;
+  DIMS.forEach(d=>{
+    ctx.fillStyle = d.color; roundRect(ctx, lx, H-13, 7, 7, 2);
+    ctx.fillStyle = '#8496A4'; ctx.fillText(d.label, lx+11, H-9);
+    lx += 11 + ctx.measureText(d.label).width + 14;
+  });
+  function totalOf(p){ return p.items.length; }
+}
+
+function drawC2(w){
+  const {ctx, w:W, h:H} = setupCanvas('c2', 250);
+  const total = w.all.length || 1;
+  const padL = 46, padR = 40, padT = 22;
+  const rowH = 30;
+  DIMS.forEach((d,i)=>{
+    const v = w.counts[d.k];
+    const pct = Math.round(v/total*100);
+    const y = padT + i*rowH;
+    const barW = (W - padL - padR) * (v/total);
+    ctx.fillStyle = '#4A5A68'; ctx.font = '11px '+FONT; ctx.textAlign = 'right';
+    ctx.fillText(d.label, padL-10, y+7);
+    ctx.fillStyle = '#F1F4F7'; roundRect(ctx, padL, y, W-padL-padR, 14, 4);
+    ctx.fillStyle = d.color; roundRect(ctx, padL, y, Math.max(barW, v?4:0), 14, 4);
+    ctx.fillStyle = '#4A5A68'; ctx.font = '600 11px '+FONT; ctx.textAlign = 'left';
+    ctx.fillText(v+' 条 · '+pct+'%', padL + (W-padL-padR) + 8 > 0 ? Math.min(padL + Math.max(barW,4) + 8, W-34) : W-34, y+7);
+  });
+  ctx.fillStyle = '#8496A4'; ctx.font = '10px '+FONT; ctx.textAlign = 'left';
+  ctx.fillText('共 '+w.all.length+' 条记录（含草稿）', padL, H-14);
+}
+
+function drawC3(w){
+  const {ctx, w:W, h:H} = setupCanvas('c3', 210);
+  const nodes = w.nodes;
+  if(!nodes.length){
+    ctx.fillStyle = '#8496A4'; ctx.font = '12px '+FONT; ctx.textAlign = 'center';
+    ctx.fillText('本周没有排期上线节点', W/2, H/2);
+    return;
+  }
+  const padL = 150, padR = 30, padT = 30, padB = 26;
+  const plotW = W - padL - padR;
+  const days = w.days;
+  const colW = plotW/7;
+  // 日期轴
+  ctx.textAlign = 'center'; ctx.font = '10px '+FONT;
+  days.forEach((d,i)=>{
+    const x = padL + colW*i + colW/2;
+    ctx.fillStyle = '#8496A4';
+    ctx.fillText((d.getMonth()+1)+'/'+d.getDate(), x, padT-12);
+    ctx.fillStyle = '#F4F6F8';
+    if(i===0){}
+    ctx.fillRect(padL + colW*i, padT-4, 1, H-padT-padB+4);
+  });
+  const rowH = Math.min(24, (H-padT-padB)/Math.max(nodes.length,1));
+  nodes.sort((a,b)=> a.d < b.d ? -1 : 1);
+  nodes.forEach((t,i)=>{
+    const idx = days.findIndex(d=> fmt(d) === t.d);
+    const y = padT + i*rowH;
+    const done = isDone(t), risky = isRisky(t);
+    ctx.textAlign = 'right'; ctx.font = '11px '+FONT;
+    ctx.fillStyle = done ? '#8496A4' : '#4A5A68';
+    ctx.fillText(t.n.length > 11 ? t.n.slice(0,11)+'…' : t.n, padL-10, y+rowH/2);
+    // 背景条
+    ctx.fillStyle = '#F7F9FB';
+    roundRect(ctx, padL, y+3, plotW, rowH-7, 3);
+    if(idx > -1){
+      const x = padL + colW*idx + 3;
+      ctx.fillStyle = done ? '#B9C6CF' : (risky ? '#C87A2E' : '#0B4A6F');
+      roundRect(ctx, x, y+3, Math.max(colW-6, 14), rowH-7, 3);
+    }
+  });
+  ctx.textAlign = 'left'; ctx.font = '10px '+FONT; ctx.fillStyle = '#8496A4';
+  const doneN = nodes.filter(isDone).length;
+  ctx.fillText('本周节点 '+nodes.length+' 项 · 已完成 '+doneN+' 项', padL, H-10);
+}
+function dl(id){
+  const cv = document.getElementById(id);
+  if(!cv) return;
+  cv.toBlob(b=>{
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = '拜耳周报-'+id+'-'+fmt(new Date())+'.png';
+    a.click();
+    setTimeout(()=> URL.revokeObjectURL(a.href), 3000);
+  }, 'image/png');
+}
+$$('[data-dl]').forEach(b=> b.onclick = ()=> dl(b.dataset.dl));
+$('#wkDlAll').onclick = ()=>{ dl('c1'); setTimeout(()=>dl('c2'), 300); setTimeout(()=>dl('c3'), 600); toast('开始下载 3 张图'); };
+$('#wkCopy').onclick = e => copyText(currentWeekText(), e.currentTarget, '周报已复制');
+$('#wkCopy2').onclick = e => copyText(currentWeekText(), e.currentTarget, '周报已复制');
+$('#wkPrev').onclick = ()=>{
+  const days = weekDays();
+  wkEditing = false;
+  state.wkStart = fmt(addDays(days[0], -7)); save(); renderWeek();
+};
+$('#wkNext').onclick = ()=>{
+  const days = weekDays();
+  wkEditing = false;
+  state.wkStart = fmt(addDays(days[0], 7)); save(); renderWeek();
+};
+
+/* ==========================================================
+   后台
+   ========================================================== */
+function renderAdmin(){
+  $('#pjName').value = state.project.name || '';
+  $('#pjStage').value = state.project.stage || '';
+  $('#pjEnd').value = state.project.end || '';
+  $('#pjNote').value = state.project.note || '';
+
+  const body = $('#baseBody');
+  body.innerHTML = state.baseline.map((t,i)=>{
+    return '<tr data-i="'+i+'">'
+      + '<td><input type="text" data-f="n" value="'+esc(t.n)+'"></td>'
+      + '<td><select data-f="line">'+LINES.map(l=>'<option'+(t.line===l?' selected':'')+'>'+l+'</option>').join('')+'</select></td>'
+      + '<td><input type="date" data-f="d" value="'+(t.d||'')+'"></td>'
+      + '<td><input type="text" data-f="s" value="'+esc(t.s||'')+'" placeholder="开发中 / 已上线"></td>'
+      + '<td style="text-align:center"><input type="checkbox" data-f="clientShow"'+(t.clientShow?' checked':'')+'></td>'
+      + '<td><input type="date" data-f="clientDate" value="'+esc(t.clientDate||'')+'" title="对外口径的日期，留空则用计划上线日"></td>'
+      + '<td><input type="text" data-f="clientStatus" value="'+esc(t.clientStatus||'')+'" placeholder="如：延期 · 开发中"></td>'
+      + '<td><button class="delrow" data-del="'+i+'">×</button></td>'
+      + '</tr>';
+  }).join('');
+  $$('#baseBody [data-del]').forEach(b=> b.onclick = ()=>{
+    state.baseline.splice(+b.dataset.del, 1); save(); renderAdmin(); renderGantt(); renderMilestones(); renderWeek();
+  });
+  const dated = state.baseline.filter(t=>t.d).length;
+  $('#baseStat').textContent = '共 '+state.baseline.length+' 条任务，其中 '+dated+' 条已排期。修改后请点「保存基线」。';
+  const days = Object.keys(state.texts).filter(k=> state.texts[k] && state.texts[k].trim()).length;
+  const sealed = Object.keys(state.archives).length;
+  $('#dataStat').textContent = '本地已有：碎片记录 '+days+' 天 · 定稿日报 '+sealed+' 天 · 基线 '+state.baseline.length+' 条。';
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+$('#saveProject').onclick = ()=>{
+  state.project = {
+    name: $('#pjName').value.trim() || DEFAULT_PROJECT.name,
+    stage: $('#pjStage').value.trim(),
+    end: $('#pjEnd').value.trim(),
+    note: $('#pjNote').value.trim()
+  };
+  save(); toast('基础信息已保存'); renderWeek();
+};
+$('#saveClientCfg').onclick = ()=>{
+
+  save(); toast('客户版设置已保存');
+};
+$('#addRow').onclick = ()=>{
+  state.baseline.push({n:'新任务', line:'活动', d:null, s:'待排期'});
+  save(); renderAdmin(); renderGantt(); renderMilestones();
+};
+$('#saveBase').onclick = ()=>{
+  const rows = $$('#baseBody tr');
+  const next = [];
+  rows.forEach(tr=>{
+    const n = tr.querySelector('[data-f="n"]').value.trim();
+    if(!n) return;
+    next.push({
+      n: n,
+      line: tr.querySelector('[data-f="line"]').value,
+      d: tr.querySelector('[data-f="d"]').value || null,
+      s: tr.querySelector('[data-f="s"]').value.trim(),
+      clientShow: tr.querySelector('[data-f="clientShow"]').checked,
+      clientDate: tr.querySelector('[data-f="clientDate"]').value || '',
+      clientStatus: tr.querySelector('[data-f="clientStatus"]').value.trim()
+    });
+  });
+  state.baseline = next; save();
+  toast('基线已保存'); renderAdmin(); renderGantt(); renderMilestones(); renderWeek();
+};
+$('#resetBase').onclick = ()=>{
+  if(!window.confirm('恢复成 10 月推进表的原始基线？当前修改会丢失。')) return;
+  state.baseline = JSON.parse(JSON.stringify(DEFAULT_BASELINE));
+  save(); renderAdmin(); renderGantt(); renderMilestones(); renderWeek(); toast('已恢复默认基线');
+};
+$('#exportAll').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '拜耳日报备份-'+fmt(new Date())+'.json';
+  a.click(); setTimeout(()=> URL.revokeObjectURL(a.href), 3000);
+  toast('备份已导出');
+};
+$('#importAll').onclick = ()=> $('#fileInput').click();
+$('#fileInput').onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const obj = JSON.parse(rd.result);
+      if(!obj || typeof obj !== 'object') throw new Error('格式不对');
+      if(!window.confirm('导入会覆盖本机现有数据，继续？')) return;
+      state = Object.assign(state, obj);
+      ['texts','archives','editing','weeks'].forEach(k=>{ if(!state[k] || Array.isArray(state[k])) state[k] = Object.assign({}, state[k] || {}); });
+      save();
+      if(typeof rehydrate === 'function'){ try{ rehydrate(); }catch(e){} }
+      setDate(state.date); renderAdmin(); renderWeek(); setView(state.view||'daily');
+      toast('导入成功');
+    }catch(err){ alert('导入失败：'+err.message); }
+  };
+  rd.readAsText(f);
+  e.target.value = '';
+};
+
+/* ==========================================================
+   初始化
+   ========================================================== */
+applyOutline();
+ensureClientFields(false);
+renderActs();
+$('#datePick').value = state.date;
+$('#lastSent').value = state.lastSent || '';
+$('#mode').value = state.mode || 'single';
+$('#headline').value = state.headline || '';
+$('#appTitle').textContent = state.project.name ? '日报工作台' : '日报工作台';
+setDate(state.date);
+renderGantt(); renderHist(); renderSeal(); gen();
+/* 支持 #daily / #week / #admin 深链；#minutes 自动跳到独立页面 */
+const HV = (location.hash || '').replace('#','');
+if(HV.split('/')[0] === 'minutes'){ setView('minutes'); }
+else if(['daily','week','admin'].indexOf(HV) >= 0){ setView(HV); }
+else { setView(state.view || 'daily'); }
+window.addEventListener('resize', ()=>{ if(state.view==='week'){ drawC1(WK.stats||computeWeek()); drawC2(WK.stats||computeWeek()); drawC3(WK.stats||computeWeek()); } });
+
+/* 云端：首次拉取 + 定时同步 + 回到页面时刷新 */
+initCloud();
+setInterval(()=>{ if(CLOUD.ready && !CLOUD.dirty && !CLOUD.saving) pullCloud(); }, 20000);
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && CLOUD.ready && !CLOUD.dirty && !CLOUD.saving) pullCloud();
+});
+window.addEventListener('beforeunload', e=>{
+  if(CLOUD.dirty){ try{ pushCloud(); }catch(err){} }
+});
+</script>
+</body>
+</html>
