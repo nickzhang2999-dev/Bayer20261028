@@ -3,9 +3,6 @@ x-cds-project:
   description: 拜耳项目在线工作台：日报、周报、会议纪要、功能验收和问题记录
   repo: https://github.com/nickzhang2999-dev/Bayer20261028.git
 x-cds-env-meta:
-  WORKBENCH_SITE_DIR:
-    kind: required
-    hint: 当前 CDS 分支实际 worktreePath，只读挂载私有页面，不进入公开镜像
   APP_EDITOR_PASSWORD_HASH:
     kind: required
     hint: 由交付 Agent 通过安全输入配置，不写入仓库
@@ -22,8 +19,8 @@ services:
       APP_ROOT: /workspace
       COOKIE_SECURE: '1'
     volumes:
-      - ${WORKBENCH_SITE_DIR}:/workspace:ro
-      - workbench-data:/data
+      - /root/inernoro/prd_agent/.cds-worktrees/1dfb57daee7e/bayer-workbench-codex-cds-online-delivery:/workspace:ro
+      - bayer-workbench-1dfb57daee7e-online-data:/data
     labels:
       cds.role: web
       cds.path-prefix: /
@@ -38,4 +35,4 @@ x-cds-deploy-modes:
       prebuilt: true
       image: ghcr.io/nickzhang2999-dev/bayer-workbench-runtime:sha-${CDS_COMMIT_SHA}
 volumes:
-  workbench-data:
+  bayer-workbench-1dfb57daee7e-online-data:

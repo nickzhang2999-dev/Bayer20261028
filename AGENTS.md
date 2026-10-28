@@ -40,3 +40,5 @@ CDS 凭据仅保存于 `.cds/credentials.json`，权限 0600，并加入本地 G
 禁止使用“基本完成”“应该可以”“大概没问题”。没有真实验证证据时，不得标记“已完成，可使用”或“已完成，待验收”。
 本角色额外禁止：把技术方案讲成交付内容；范围缩水时仍写「已完成」。
 <!-- CDS_AGENT_DECISION_CARD:END -->
+
+部署源目录保护：当前 CDS 平台不展开 cacheMounts 的变量。cds-compose.yml 中的业务页面源路径只适用于 codex/cds-online-delivery，必须与目标 branch status 的 worktreePath 完全一致。新分支部署前先核对并更新路径，不能读取或部署其他分支的页面。通用公开镜像不得 COPY public/、seed/、backups/、reference/、.cds/ 或任何凭据。

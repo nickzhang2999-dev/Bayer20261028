@@ -28,4 +28,4 @@ GitHub Actions 对每个提交验证登录、跨会话保存、版本冲突和�
 
 ## 私有页面目录
 
-通用镜像仅包含 app/ 的通用服务，不包含 public/ 或 seed/。CDS 通过 WORKBENCH_SITE_DIR 将当前分支的私有检出目录只读连接到 /workspace。该配置必须与 branch status 返回的当前 worktreePath 一致；新建部署分支时必须重新核对，不能指向其他分支。数据库使用独立持久化卷。
+通用镜像仅包含 app/ 的通用服务，不包含 public/ 或 seed/。CDS 通过 cds-compose.yml 中已核对的绝对路径，将当前分支的私有检出目录连接到 /workspace。运行用户无源文件写权限。平台不会展开挂载路径中的变量，因此当前配置绑定本交付分支；新建部署分支时，必须先使用 branch status 核对并更新此路径，不能指向其他分支。数据库使用独立持久化卷。
