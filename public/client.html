@@ -701,19 +701,6 @@ $('#asofInput').addEventListener('input', ()=>{ W.asof = $('#asofInput').value; 
 
 $('#unlockBtn').onclick = async ()=>{
   if(unlocked){ await saveWeek(); return; }
-  const pass = window.OnlineWorkbench ? null : await new Promise(resolve=>{
-    const dialog=document.createElement('dialog'); dialog.className='ticket-dialog';
-    dialog.innerHTML='<h3>解锁编辑</h3><form class="ticket-form"><label>编辑口令<input type="password" name="pass" required autocomplete="off" autofocus></label><p class="ticket-muted">请输入项目组提供的编辑口令。</p><div class="ticket-actions"><button type="button" class="ticket-secondary">取消</button><button type="submit">解锁</button></div></form>';
-    const done=value=>{dialog.close();dialog.remove();resolve(value);};
-    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();done(new FormData(e.target).get('pass'));};
-    dialog.querySelector('button[type="button"]').onclick=()=>done(null);
-    dialog.oncancel=e=>{e.preventDefault();done(null);};
-    document.body.appendChild(dialog);dialog.showModal();
-  });
-  if(pass === null && !window.OnlineWorkbench) return;
-  if(!window.OnlineWorkbench && pass !== PROJ.clientPass){
-    alert('口令不正确。'); return;
-  }
   unlocked = true;
   document.body.classList.add('unlock');
   $('#unlockBtn').textContent = '保存到本地';
