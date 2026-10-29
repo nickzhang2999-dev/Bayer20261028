@@ -123,3 +123,11 @@
 
 #view-minutes [hidden]{display:none!important}
 #view-minutes{--card:#fff;--line-soft:#EEF1F5}
+
+/* List actions stay outside the detail link, including on narrow screens. */
+#view-minutes .mnentry{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#view-minutes .mnentry:last-child{border-bottom:0}
+#view-minutes .mnentry .mnrow{flex:1;min-width:0;border-bottom:0}
+#view-minutes .mnactions{display:flex;gap:8px;padding:12px 20px 12px 0;flex:none}
+#view-minutes .mn-delete{color:#ab382f}
+@media(max-width:600px){#view-minutes .mnentry{flex-wrap:wrap}#view-minutes .mnentry .mnrow{flex-basis:100%}#view-minutes .mnactions{padding:0 16px 14px;margin-left:auto}}

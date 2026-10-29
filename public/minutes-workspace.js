@@ -3,6 +3,7 @@ var WD = ['周日','周一','周二','周三','周四','周五','周六'];
   function rows(kw){
     var k = (kw || '').trim().toLowerCase();
     return (window.MINUTES || []).filter(function(m){
+      if(!!m.deleted !== !!window.minutesShowDeleted) return false;
       if(!k) return true;
       var hay = [m.title, m.summary, m.party, m.type, m.who.a, m.who.b, m.searchText || ''].join(' ').toLowerCase();
       return hay.indexOf(k) >= 0;
@@ -12,7 +13,7 @@ var WD = ['周日','周一','周二','周三','周四','周五','周六'];
   function renderList(){
     var box = document.getElementById('mnList');
     var list = rows(document.getElementById('mnSearch').value);
-    document.getElementById('mnCount').textContent = (window.MINUTES || []).length;
+    document.getElementById('mnCount').textContent = (window.MINUTES || []).filter(m=>!!m.deleted===!!window.minutesShowDeleted).length;
 
     if(!list.length){
       box.innerHTML = '<div class="mnempty">没有匹配的会议纪要，换个关键词试试</div>';
@@ -27,7 +28,7 @@ var WD = ['周日','周一','周二','周三','周四','周五','周六'];
                + (m.status === '示例'
                     ? '<span class="mtag demo">示例</span>'
                     : '<span class="mtag done">' + m.status + '</span>');
-      return '<a class="mnrow" href="#minutes/' + encodeURIComponent(m.id) + '">'
+      return '<div class="mnentry"><a class="mnrow" href="#minutes/' + encodeURIComponent(m.id) + '">'
         + '<div class="mndate">'
         +   '<div class="mm">' + (d.getMonth()+1) + ' 月</div>'
         +   '<div class="dd">' + ('0' + d.getDate()).slice(-2) + '</div>'
@@ -39,8 +40,13 @@ var WD = ['周日','周一','周二','周三','周四','周五','周六'];
         +   '<div class="mtags">' + tags + '</div>'
         + '</div>'
         + '<div class="mnarrow">›</div>'
-        + '</a>';
+        + '</a><div class="mnactions">'
+        + (m.deleted ? '<button class="mini" data-minute-restore="' + encodeURIComponent(m.id) + '">恢复</button>' : '<button class="mini" data-minute-edit="' + encodeURIComponent(m.id) + '">编辑</button><button class="mini mn-delete" data-minute-delete="' + encodeURIComponent(m.id) + '">删除</button>')
+        + '</div></div>';
     }).join('');
+    box.querySelectorAll('[data-minute-edit]').forEach(b=>b.onclick=()=>window.editMinute(decodeURIComponent(b.dataset.minuteEdit)));
+    box.querySelectorAll('[data-minute-delete]').forEach(b=>b.onclick=()=>window.deleteMinute(decodeURIComponent(b.dataset.minuteDelete)));
+    box.querySelectorAll('[data-minute-restore]').forEach(b=>b.onclick=()=>window.restoreMinute(decodeURIComponent(b.dataset.minuteRestore)));
   }
 
   function block(b){

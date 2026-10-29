@@ -48,6 +48,21 @@ class OnlineTests(unittest.TestCase):
   _,saved=self.call(a,'/api/state');rows=saved['documents']['db']['value']['project_state'][0]['doc']['uploadedMinutes']
   self.assertEqual(len([m for m in rows if m['id']=='append-test']),1)
   self.assertEqual(next(m for m in rows if m['id']=='append-test')['content'],'完整正文')
+ def test_minutes_edit_delete_restore_with_conflict_protection(self):
+  a=self.client();self.login(a);_,state=self.call(a,'/api/state');csrf=state['csrf']
+  m={'id':'lifecycle-test','title':'修改前','date':'2026-10-29','summary':'原摘要','content':'原正文','file':'lifecycle.md'}
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':m},csrf)[0],200)
+  edited={**m,'title':'修改后','date':'2026-10-28','summary':'新摘要','content':'新正文'}
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':edited,'action':'update','expected':m})[0],403)
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':edited,'action':'update','expected':m},csrf)[0],200)
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':m,'action':'delete','expected':m},csrf)[0],409)
+  status,result=self.call(a,'/api/minutes',{'minute':edited,'action':'delete','expected':edited},csrf);self.assertEqual(status,200)
+  deleted=result['minute'];self.assertTrue(deleted['deleted']);self.assertEqual(deleted['content'],'新正文')
+  self.process.terminate();self.process.wait();type(self).start();self.login(a);_,state=self.call(a,'/api/state');csrf=state['csrf']
+  saved=next(m for m in state['documents']['db']['value']['project_state'][0]['doc']['uploadedMinutes'] if m['id']=='lifecycle-test')
+  self.assertTrue(saved['deleted']);self.assertEqual(saved['title'],'修改后')
+  status,result=self.call(a,'/api/minutes',{'minute':saved,'action':'restore','expected':saved},csrf);self.assertEqual(status,200);self.assertFalse(result['minute']['deleted'])
+  self.assertEqual(result['minute']['content'],'新正文')
  def test_auth_shared_save_conflicts_and_restart(self):
   a=self.client();b=self.client()
   self.assertEqual(self.call(a,'/api/state')[0],401)
@@ -66,7 +81,7 @@ class OnlineTests(unittest.TestCase):
   self.assertEqual(self.call(a,'/api/state',{'name':'acceptance','revision':acc['revision'],'value':acc['value']},csrf)[0],200)
   self.assertEqual(self.call(a,'/../AGENTS.md')[0],404)
   status,html=self.call(a,'/index.html');self.assertEqual(status,200)
-  self.assertIn(b'workbench-history.js?v=',html);self.assertIn(b'cloud-storage.js?v=',html)
+  self.assertIn(b'workbench-history.js?v=',html);self.assertIn(b'cloud-storage.js?v=',html);self.assertIn(b'minutes-workspace.css?v=',html)
   self.process.terminate();self.process.wait();type(self).start()
   self.assertEqual(self.call(a,'/api/state')[0],401);self.login(a)
   _,persisted=self.call(a,'/api/state');self.assertEqual(persisted['documents']['db']['value']['issue_tickets'][0]['title'],'验证在线保存')
