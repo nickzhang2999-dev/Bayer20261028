@@ -65,7 +65,8 @@ class OnlineTests(unittest.TestCase):
   _,accept=self.call(a,'/api/state');acc=accept['documents']['acceptance'];acc['value']['modules'][0]['note']='在线验收保存验证'
   self.assertEqual(self.call(a,'/api/state',{'name':'acceptance','revision':acc['revision'],'value':acc['value']},csrf)[0],200)
   self.assertEqual(self.call(a,'/../AGENTS.md')[0],404)
-  self.assertEqual(self.call(a,'/index.html')[0],200)
+  status,html=self.call(a,'/index.html');self.assertEqual(status,200)
+  self.assertIn(b'workbench-history.js?v=',html);self.assertIn(b'cloud-storage.js?v=',html)
   self.process.terminate();self.process.wait();type(self).start()
   self.assertEqual(self.call(a,'/api/state')[0],401);self.login(a)
   _,persisted=self.call(a,'/api/state');self.assertEqual(persisted['documents']['db']['value']['issue_tickets'][0]['title'],'验证在线保存')

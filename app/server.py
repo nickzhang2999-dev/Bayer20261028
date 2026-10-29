@@ -1,5 +1,5 @@
 """Authenticated shared storage for the restored workbench; Python standard library only."""
-import os,json,sqlite3,secrets,hashlib,hmac,time,mimetypes,datetime
+import os,json,sqlite3,secrets,hashlib,hmac,time,mimetypes,datetime,re
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
@@ -84,6 +84,15 @@ class Handler(BaseHTTPRequestHandler):
             body=body.replace(b'<head>',b'<head><script src="/cloud-storage.js"></script>',1)
             text=body.decode('utf-8')
             for old,new in [('已保存到本地','已保存到在线工作台'),('数据保存在本机浏览器（localStorage）','数据保存在在线工作台'),('保存到本地','保存到在线工作台'),('本地数据已加载','在线数据已加载'),('客户版 · 本地版','客户版 · 在线版'),('当前本地数据','当前在线数据'),('本机存储','在线存储')]:text=text.replace(old,new)
+            # Version local scripts by their contents so older browser/CDN copies cannot survive a deployment.
+            def version_script(match):
+                src=match.group(2);url=urlsplit(src)
+                if url.netloc or url.scheme:return match.group(0)
+                asset=(target.parent/url.path).resolve() if not url.path.startswith('/') else (ROOT/'public'/url.path.lstrip('/')).resolve()
+                if not asset.is_relative_to((ROOT/'public').resolve()) or not asset.is_file():return match.group(0)
+                version=hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+                return match.group(1)+url.path+'?v='+version+match.group(3)
+            text=re.sub(r'(\bsrc=["\'])([^"\']+\.js(?:\?[^"\']*)?)(["\'])',version_script,text)
             body=text.encode('utf-8')
         self.reply(200,body,ctype+'; charset=utf-8' if ctype.startswith(('text/','application/javascript')) else ctype)
     def do_POST(self):
