@@ -13,6 +13,7 @@ AUTH=os.environ.get('APP_EDITOR_PASSWORD_HASH','')
 if not AUTH:
     raise SystemExit('APP_EDITOR_PASSWORD_HASH must be supplied through private runtime configuration')
 EXPIRY=int(os.environ.get('APP_EDITOR_EXPIRES','0'))
+USERNAME=os.environ.get('APP_EDITOR_USERNAME','editor')
 SESSIONS={};ATTEMPTS={}
 
 def connect():
@@ -94,7 +95,7 @@ class Handler(BaseHTTPRequestHandler):
             ip=self.client_address[0];now=time.time();attempts=[t for t in ATTEMPTS.get(ip,[]) if now-t<600];ATTEMPTS[ip]=attempts
             if len(attempts)>=8:return self.reply(429,{'error':'尝试次数过多，请稍后再试'})
             if EXPIRY and now>=EXPIRY:return self.reply(403,{'error':'验收账号已到期，请联系项目负责人'})
-            if body.get('username')!='editor' or not password_ok(str(body.get('password',''))):
+            if not hmac.compare_digest(str(body.get('username','')),USERNAME) or not password_ok(str(body.get('password',''))):
                 attempts.append(now);return self.reply(401,{'error':'账号或密码不正确'})
             token=secrets.token_urlsafe(32);SESSIONS[token]={'csrf':secrets.token_urlsafe(24),'expires':now+8*3600}
             secure=self.headers.get('X-Forwarded-Proto')=='https' or os.environ.get('COOKIE_SECURE')=='1'
@@ -115,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         with connect() as db:
             cur=db.execute('UPDATE documents SET value=?,revision=revision+1 WHERE name=? AND revision=?',(json.dumps(value,ensure_ascii=False),name,revision))
             if cur.rowcount!=1:return self.reply(409,{'error':'另一页面已保存新内容。请先导出本页备份，再刷新页面后继续，避免覆盖他人修改。'})
-            db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(name,revision+1,'editor'))
+            db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(name,revision+1,USERNAME))
         self.reply(200,{'ok':True,'revision':revision+1})
 
 if __name__=='__main__':

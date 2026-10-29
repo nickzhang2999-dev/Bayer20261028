@@ -8,7 +8,7 @@ class OnlineTests(unittest.TestCase):
   hashed=salt+':'+hashlib.pbkdf2_hmac('sha256',cls.password.encode(),bytes.fromhex(salt),310000).hex()
   with socket.socket() as sock:sock.bind(('127.0.0.1',0));cls.port=sock.getsockname()[1]
   cls.base=f'http://127.0.0.1:{cls.port}'
-  cls.env={**os.environ,'APP_EDITOR_PASSWORD_HASH':hashed,'PORT':str(cls.port),'BIND':'127.0.0.1','DATA_DIR':cls.tmp.name}
+  cls.env={**os.environ,'APP_EDITOR_USERNAME':'acceptance-editor','APP_EDITOR_PASSWORD_HASH':hashed,'PORT':str(cls.port),'BIND':'127.0.0.1','DATA_DIR':cls.tmp.name}
   cls.start()
  @classmethod
  def start(cls):
@@ -30,12 +30,13 @@ class OnlineTests(unittest.TestCase):
   try:
    r=client.open(request);raw=r.read();return r.status,json.loads(raw) if r.headers.get_content_type()=='application/json' else raw
   except urllib.error.HTTPError as e:return e.code,json.loads(e.read())
- def login(self,client):self.assertEqual(self.call(client,'/api/login',{'username':'editor','password':self.password})[0],200)
+ def login(self,client):self.assertEqual(self.call(client,'/api/login',{'username':'acceptance-editor','password':self.password})[0],200)
  def test_auth_shared_save_conflicts_and_restart(self):
   a=self.client();b=self.client()
   self.assertEqual(self.call(a,'/api/state')[0],401)
-  self.assertEqual(self.call(a,'/api/login',{'username':'editor','password':self.password},origin=False)[0],403)
-  self.assertEqual(self.call(a,'/api/login',{'username':'editor','password':'invalid'})[0],401)
+  self.assertEqual(self.call(a,'/api/login',{'username':'acceptance-editor','password':self.password},origin=False)[0],403)
+  self.assertEqual(self.call(a,'/api/login',{'username':'acceptance-editor','password':'invalid'})[0],401)
+  self.assertEqual(self.call(a,'/api/login',{'username':'editor','password':self.password})[0],401)
   self.login(a);self.login(b)
   _,initial=self.call(a,'/api/state');csrf=initial['csrf'];doc=initial['documents']['db'];doc['value']['issue_tickets']=[{'id':'TEST','title':'验证在线保存'}]
   doc['value']['project_state'][0]['doc']['uploadedMinutes']=[{'id':'meeting-test','title':'会议保存核验','date':'2026-10-26','content':'会议全文与行动项'}]
