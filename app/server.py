@@ -149,6 +149,34 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("UPDATE documents SET value=?,revision=revision+1 WHERE name='db'",(json.dumps(value,ensure_ascii=False),))
                 db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',('db',revision+1,USERNAME))
             return self.reply(200,{'ok':True,'minute':incoming,'minutes':minutes,'document':{'revision':revision+1,'value':value}})
+        if path=='/api/reports':
+            kind=body.get('kind');key=body.get('key');action=body.get('action')
+            if kind not in ('daily','week') or action not in ('delete','restore') or not isinstance(key,str):return self.reply(400,{'error':'报表操作格式不正确'})
+            try:datetime.date.fromisoformat(key)
+            except ValueError:return self.reply(400,{'error':'报表日期不正确'})
+            fields=('texts','archives','editing') if kind=='daily' else ('weeks',)
+            with connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                revision,raw=db.execute("SELECT revision,value FROM documents WHERE name='db'").fetchone();value=json.loads(raw);doc=value['project_state'][0]['doc']
+                trash=doc.setdefault('deletedReports',{}).setdefault(kind,{})
+                active={f:doc.get(f,{}).get(key) for f in fields}
+                if action=='delete':
+                    if not any(active.values()):return self.reply(404,{'error':'该报表没有已保存的记录'})
+                    if active!=body.get('expected'):return self.reply(409,{'error':'该报表已在其他页面修改，请刷新后再删除'})
+                    if key in trash:return self.reply(409,{'error':'同一日期已有已删除记录，请先恢复并处理，避免覆盖历史内容'})
+                    trash[key]={'record':active,'at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+                    for f in fields:doc.setdefault(f,{}).pop(key,None)
+                else:
+                    saved=trash.get(key)
+                    if not saved:return self.reply(404,{'error':'未找到已删除记录'})
+                    if saved!=body.get('expected'):return self.reply(409,{'error':'已删除记录发生变化，请刷新后重试'})
+                    if any(active.values()):return self.reply(409,{'error':'该日期已有新记录，不能覆盖。请先保留新内容，再处理恢复'})
+                    for f,v in saved['record'].items():
+                        if v is not None:doc.setdefault(f,{})[key]=v
+                    del trash[key]
+                db.execute("UPDATE documents SET value=?,revision=revision+1 WHERE name='db'",(json.dumps(value,ensure_ascii=False),))
+                db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',('db',revision+1,USERNAME))
+            return self.reply(200,{'ok':True,'document':{'revision':revision+1,'value':value}})
         if path!='/api/state':return self.reply(404,{'error':'未找到接口'})
         name=body.get('name');value=body.get('value');revision=body.get('revision')
         if name not in ('db','acceptance') or not isinstance(value,dict) or not isinstance(revision,int):return self.reply(400,{'error':'保存格式不正确'})

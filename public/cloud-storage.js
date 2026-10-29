@@ -35,6 +35,13 @@
       }
       return result;
     },
+    async mutateReport(kind,key,action,expected){
+      const fresh=await fetch('/api/state',{cache:'no-store'});if(!fresh.ok)throw Error('登录已失效，请重新登录后重试。');const latest=await fresh.json();
+      const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':latest.csrf},body:JSON.stringify({kind,key,action,expected})});const result=await response.json();if(!response.ok)throw Error(result.error||'保存失败，请重试。');
+      function withoutRecord(value){const copy=JSON.parse(JSON.stringify(value));const doc=copy.project_state[0].doc;for(const field of (kind==='daily'?['texts','archives','editing']:['weeks'])){if(doc[field])delete doc[field][key];}if(doc.deletedReports?.[kind])delete doc.deletedReports[kind][key];if(doc.deletedReports){for(const k of Object.keys(doc.deletedReports))if(!Object.keys(doc.deletedReports[k]).length)delete doc.deletedReports[k];if(!Object.keys(doc.deletedReports).length)delete doc.deletedReports;}return JSON.stringify(copy);}
+      if(withoutRecord(documents.db.value)===withoutRecord(result.document.value)){documents.db=result.document;csrf=latest.csrf;}
+      return result.document.value.project_state[0].doc;
+    },
     async loadMinutes(){
       const response=await fetch('/api/state',{cache:'no-store'});
       if(!response.ok)throw Error('列表未刷新：请重新登录后重试。');

@@ -63,6 +63,23 @@ class OnlineTests(unittest.TestCase):
   self.assertTrue(saved['deleted']);self.assertEqual(saved['title'],'修改后')
   status,result=self.call(a,'/api/minutes',{'minute':saved,'action':'restore','expected':saved},csrf);self.assertEqual(status,200);self.assertFalse(result['minute']['deleted'])
   self.assertEqual(result['minute']['content'],'新正文')
+ def test_report_delete_restore_preserves_content_and_rejects_conflicts(self):
+  a=self.client();self.login(a);_,initial=self.call(a,'/api/state');csrf=initial['csrf'];document=initial['documents']['db'];doc=document['value']['project_state'][0]['doc']
+  doc.setdefault('texts',{})['2026-10-27']='日报完整草稿';doc.setdefault('archives',{})['2026-10-27']={'long':'日报定稿全文','items':[]};doc.setdefault('editing',{})['2026-10-27']=True
+  doc.setdefault('weeks',{})['2026-10-19']={'long':'历史周报全文','at':'2026-10-25'}
+  self.assertEqual(self.call(a,'/api/state',{'name':'db','revision':document['revision'],'value':document['value']},csrf)[0],200)
+  for kind,key,fields in [('daily','2026-10-27',('texts','archives','editing')),('week','2026-10-19',('weeks',))]:
+   expected={f:doc[f][key] for f in fields};payload={'kind':kind,'key':key,'action':'delete','expected':expected}
+   self.assertEqual(self.call(a,'/api/reports',payload)[0],403)
+   self.assertEqual(self.call(a,'/api/reports',{**payload,'expected':{}},csrf)[0],409)
+   status,result=self.call(a,'/api/reports',payload,csrf);self.assertEqual(status,200);saved=result['document']['value']['project_state'][0]['doc'];trash=saved['deletedReports'][kind][key]
+   self.assertEqual(trash['record'],expected)
+   for f in fields:self.assertNotIn(key,saved[f])
+   self.process.terminate();self.process.wait();type(self).start();self.login(a);_,fresh=self.call(a,'/api/state');csrf=fresh['csrf'];saved=fresh['documents']['db']['value']['project_state'][0]['doc'];self.assertEqual(saved['deletedReports'][kind][key],trash)
+   status,result=self.call(a,'/api/reports',{'kind':kind,'key':key,'action':'restore','expected':trash},csrf);self.assertEqual(status,200)
+   restored=result['document']['value']['project_state'][0]['doc']
+   for f in fields:self.assertEqual(restored[f][key],expected[f])
+   self.assertNotIn(key,restored['deletedReports'][kind])
  def test_auth_shared_save_conflicts_and_restart(self):
   a=self.client();b=self.client()
   self.assertEqual(self.call(a,'/api/state')[0],401)
