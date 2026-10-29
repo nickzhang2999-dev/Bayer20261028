@@ -19,6 +19,27 @@
   const proto=Storage.prototype,get=proto.getItem,set=proto.setItem;
   proto.getItem=function(key){if(key==='bayer_daily_v3')return daily;if(key==='bayer_local_db_v1')return JSON.stringify(documents.db.value);if(key==='bayer_acceptance_v1')return JSON.stringify(documents.acceptance.value);return get.call(this,key);};
   proto.setItem=function(key,raw){if(key==='bayer_daily_v3'){daily=raw;return;}const name=key==='bayer_local_db_v1'?'db':key==='bayer_acceptance_v1'?'acceptance':null;if(!name)return set.call(this,key,raw);try{const value=JSON.parse(raw);if(JSON.stringify(value)===JSON.stringify(documents[name].value))return;if(failed)throw Error('请先导出备份并刷新页面后继续。');const saved=request('POST',{name,revision:documents[name].revision,value});documents[name]={revision:saved.revision,value};notify('已保存到在线工作台 · '+new Date().toLocaleTimeString('zh-CN'),false);}catch(err){failure(err);}};
-  window.OnlineWorkbench={editable:true,failed:()=>failed};
+  window.OnlineWorkbench={editable:true,failed:()=>failed,
+    async saveMinute(minute){
+      const headers={'Content-Type':'application/json'};
+      // Obtain the current session token; old tabs must not submit a stale token.
+      const fresh=await fetch('/api/state',{cache:'no-store'});
+      if(!fresh.ok)throw Error('登录已失效。请在另一页面重新登录，再回本页点击保存；当前填写内容仍保留。');
+      const latest=await fresh.json();headers['X-CSRF-Token']=latest.csrf;
+      const response=await fetch('/api/minutes',{method:'POST',headers,body:JSON.stringify({minute})});
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||'保存失败，请重试；当前填写内容仍保留。');
+      function withoutMinutes(value){const copy=JSON.parse(JSON.stringify(value));delete copy.project_state[0].doc.uploadedMinutes;return JSON.stringify(copy);}
+      if(withoutMinutes(documents.db.value)===withoutMinutes(result.document.value)){
+        documents.db=result.document;csrf=latest.csrf;
+      }
+      return result;
+    },
+    async loadMinutes(){
+      const response=await fetch('/api/state',{cache:'no-store'});
+      if(!response.ok)throw Error('列表未刷新：请重新登录后重试。');
+      const result=await response.json();return result.documents.db.value.project_state[0]?.doc?.uploadedMinutes||[];
+    }
+  };
   document.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#12334b;color:white;font:13px system-ui';bar.innerHTML='<b>在线工作台</b><a href="/index.html#daily" style="color:white">日报与会议纪要</a><a href="/client.html" style="color:white">客户周报与问题记录</a><a href="/acceptance.html" style="color:white">功能验收</a><span style="margin-left:auto">已登录 · 内容在线保存</span><button id="onlineLogout" style="font:inherit;padding:4px 10px;border:1px solid #527084;background:transparent;color:white;border-radius:5px;cursor:pointer">退出</button>';document.body.prepend(bar);bar.querySelector('button').onclick=async()=>{const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:'{}'});if(r.ok)location.replace('/login');};});
 })();

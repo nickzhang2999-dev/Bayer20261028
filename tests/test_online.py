@@ -31,6 +31,23 @@ class OnlineTests(unittest.TestCase):
    r=client.open(request);raw=r.read();return r.status,json.loads(raw) if r.headers.get_content_type()=='application/json' else raw
   except urllib.error.HTTPError as e:return e.code,json.loads(e.read())
  def login(self,client):self.assertEqual(self.call(client,'/api/login',{'username':'acceptance-editor','password':self.password})[0],200)
+ def test_minutes_append_preserves_other_tabs_and_retries(self):
+  a=self.client();b=self.client();self.login(a);self.login(b)
+  _,before=self.call(a,'/api/state');_,other=self.call(b,'/api/state')
+  document=other['documents']['db'];document['value']['preservation_check']='other tab content'
+  self.assertEqual(self.call(b,'/api/state',{'name':'db','revision':document['revision'],'value':document['value']},other['csrf'])[0],200)
+  minute={'id':'append-test','title':'上传核验','date':'2026-10-29','content':'完整正文','summary':'摘要','file':'test.md'}
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':minute})[0],403)
+  status,result=self.call(a,'/api/minutes',{'minute':minute},before['csrf']);self.assertEqual(status,200)
+  self.assertEqual(result['document']['value']['preservation_check'],'other tab content')
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':minute},before['csrf'])[0],200)
+  duplicate={**minute,'id':'different-id'}
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':duplicate},before['csrf'])[0],409)
+  self.assertEqual(self.call(a,'/api/minutes',{'minute':{**minute,'date':'bad'}},before['csrf'])[0],400)
+  self.process.terminate();self.process.wait();type(self).start();self.login(a)
+  _,saved=self.call(a,'/api/state');rows=saved['documents']['db']['value']['project_state'][0]['doc']['uploadedMinutes']
+  self.assertEqual(len([m for m in rows if m['id']=='append-test']),1)
+  self.assertEqual(next(m for m in rows if m['id']=='append-test')['content'],'完整正文')
  def test_auth_shared_save_conflicts_and_restart(self):
   a=self.client();b=self.client()
   self.assertEqual(self.call(a,'/api/state')[0],401)

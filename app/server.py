@@ -1,5 +1,5 @@
 """Authenticated shared storage for the restored workbench; Python standard library only."""
-import os,json,sqlite3,secrets,hashlib,hmac,time,mimetypes
+import os,json,sqlite3,secrets,hashlib,hmac,time,mimetypes,datetime
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
@@ -108,6 +108,29 @@ class Handler(BaseHTTPRequestHandler):
             try:token=SimpleCookie(self.headers.get('Cookie',''))['bayer_session'].value;SESSIONS.pop(token,None)
             except KeyError:pass
             return self.reply(200,{'ok':True},headers={'Set-Cookie':'bayer_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})
+        if path=='/api/minutes':
+            minute=body.get('minute')
+            if not isinstance(minute,dict) or not all(isinstance(minute.get(k),str) and minute[k].strip() for k in ('id','title','date','content','file')):
+                return self.reply(400,{'error':'请补全会议标题、日期和正文'})
+            try:datetime.date.fromisoformat(minute['date'])
+            except ValueError:return self.reply(400,{'error':'会议日期不正确'})
+            if len(minute['title'])>120 or len(minute['content'].encode())>2*1024*1024:
+                return self.reply(400,{'error':'标题或正文过长，请缩短后重试'})
+            minute={k:minute.get(k,'') for k in ('id','title','date','content','summary','file')}
+            with connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                revision,raw=db.execute("SELECT revision,value FROM documents WHERE name='db'").fetchone()
+                value=json.loads(raw);doc=value['project_state'][0]['doc'];minutes=doc.setdefault('uploadedMinutes',[])
+                same=next((m for m in minutes if m['id']==minute['id']),None)
+                if same:
+                    if same!=minute:return self.reply(409,{'error':'该记录已存在，请核对后重试'})
+                    return self.reply(200,{'ok':True,'minute':same,'minutes':minutes,'document':{'revision':revision,'value':value}})
+                if any(m['title']==minute['title'] and m['date']==minute['date'] for m in minutes):
+                    return self.reply(409,{'error':'已有同名同日纪要，请核对标题和日期，避免重复上传'})
+                minutes.append(minute)
+                db.execute("UPDATE documents SET value=?,revision=revision+1 WHERE name='db'",(json.dumps(value,ensure_ascii=False),))
+                db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',('db',revision+1,USERNAME))
+            return self.reply(200,{'ok':True,'minute':minute,'minutes':minutes,'document':{'revision':revision+1,'value':value}})
         if path!='/api/state':return self.reply(404,{'error':'未找到接口'})
         name=body.get('name');value=body.get('value');revision=body.get('revision')
         if name not in ('db','acceptance') or not isinstance(value,dict) or not isinstance(revision,int):return self.reply(400,{'error':'保存格式不正确'})
