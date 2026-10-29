@@ -4,7 +4,7 @@ var WD = ['周日','周一','周二','周三','周四','周五','周六'];
     var k = (kw || '').trim().toLowerCase();
     return (window.MINUTES || []).filter(function(m){
       if(!k) return true;
-      var hay = [m.title, m.summary, m.party, m.type, m.who.a, m.who.b].join(' ').toLowerCase();
+      var hay = [m.title, m.summary, m.party, m.type, m.who.a, m.who.b, m.searchText || ''].join(' ').toLowerCase();
       return hay.indexOf(k) >= 0;
     }).sort(function(a,b){ return b.date.localeCompare(a.date); });
   }
@@ -88,7 +88,7 @@ var WD = ['周日','周一','周二','周三','周四','周五','周六'];
     var box = document.getElementById('mnDetail');
 
     var list = window.MINUTES || [];
-    var m = list.filter(function(x){ return x.id === id; })[0] || list[0];
+    var m = list.filter(function(x){ return x.id === id; })[0];
 
     if(!m){
       box.innerHTML = '<div class="mnempty">未找到该会议纪要，请返回列表查看</div>';

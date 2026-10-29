@@ -38,6 +38,7 @@ class OnlineTests(unittest.TestCase):
   self.assertEqual(self.call(a,'/api/login',{'username':'editor','password':'invalid'})[0],401)
   self.login(a);self.login(b)
   _,initial=self.call(a,'/api/state');csrf=initial['csrf'];doc=initial['documents']['db'];doc['value']['issue_tickets']=[{'id':'TEST','title':'验证在线保存'}]
+  doc['value']['project_state'][0]['doc']['uploadedMinutes']=[{'id':'meeting-test','title':'会议保存核验','date':'2026-10-26','content':'会议全文与行动项'}]
   payload={'name':'db','revision':doc['revision'],'value':doc['value']}
   self.assertEqual(self.call(a,'/api/state',payload)[0],403)
   status,result=self.call(a,'/api/state',payload,csrf);self.assertEqual(status,200)
@@ -50,6 +51,7 @@ class OnlineTests(unittest.TestCase):
   self.process.terminate();self.process.wait();type(self).start()
   self.assertEqual(self.call(a,'/api/state')[0],401);self.login(a)
   _,persisted=self.call(a,'/api/state');self.assertEqual(persisted['documents']['db']['value']['issue_tickets'][0]['title'],'验证在线保存')
+  self.assertEqual(persisted['documents']['db']['value']['project_state'][0]['doc']['uploadedMinutes'][0]['content'],'会议全文与行动项')
   self.assertEqual(persisted['documents']['acceptance']['value']['modules'][0]['note'],'在线验收保存验证')
   self.assertEqual(self.call(a,'/api/logout',{},persisted['csrf'])[0],200)
   self.assertEqual(self.call(a,'/api/state')[0],401)
