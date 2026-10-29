@@ -19,8 +19,32 @@
   const proto=Storage.prototype,get=proto.getItem,set=proto.setItem;
   proto.getItem=function(key){if(key==='bayer_daily_v3')return daily;if(key==='bayer_local_db_v1')return JSON.stringify(documents.db.value);if(key==='bayer_acceptance_v1')return JSON.stringify(documents.acceptance.value);return get.call(this,key);};
   proto.setItem=function(key,raw){if(key==='bayer_daily_v3'){daily=raw;return;}const name=key==='bayer_local_db_v1'?'db':key==='bayer_acceptance_v1'?'acceptance':null;if(!name)return set.call(this,key,raw);try{const value=JSON.parse(raw);if(JSON.stringify(value)===JSON.stringify(documents[name].value))return;if(failed)throw Error('请先导出备份并刷新页面后继续。');const saved=request('POST',{name,revision:documents[name].revision,value});documents[name]={revision:saved.revision,value};notify('已保存到在线工作台 · '+new Date().toLocaleTimeString('zh-CN'),false);}catch(err){failure(err);}};
-  window.OnlineWorkbench={editable:true,failed:()=>failed,
+  const draftPrefix='bayer_unsaved_v2:';
+  let tabId=sessionStorage.getItem('bayer_draft_tab');if(!tabId){tabId=crypto.randomUUID();sessionStorage.setItem('bayer_draft_tab',tabId);}
+  const prefix=draftPrefix+tabId+':',draftKey=prefix+Date.now();
+  let recovered=[];
+  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key?.startsWith(draftPrefix)){try{recovered.push(JSON.parse(get.call(localStorage,key)));}catch(e){}}}
+  recovered.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  function downloadDraft(draft){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'bayer-unsaved-draft',...draft},null,2)],{type:'application/json'}));link.download='拜耳未保存草稿.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);}
+  function showDraft(draft){const dialog=document.createElement('dialog');dialog.style.cssText='width:min(760px,90vw);border:1px solid #cad8e4;border-radius:12px;padding:24px';const title=document.createElement('h2');title.textContent='未保存内容（不会自动覆盖服务器）';const text=document.createElement('textarea');text.readOnly=true;text.style.cssText='width:100%;height:320px';text.value=JSON.stringify(draft.value,null,2);const download=document.createElement('button');download.textContent='导出未保存草稿';download.onclick=()=>downloadDraft(draft);const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>dialog.close();dialog.append(title,text,download,close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();}
+  const queue=window.WorkbenchStateQueue.create({initial:documents.db.value.project_state[0]?.doc||{},
+    retain:draft=>{try{set.call(localStorage,draftKey,JSON.stringify(draft));}catch(err){notify('临时草稿保存失败，请保留页面并立即导出未保存内容。',true);}},
+    clear:()=>localStorage.removeItem(draftKey),
+    async send(changes){
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+      try{let response=await fetch('/api/project-state',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({changes}),signal:controller.signal});
+        if(response.status===401||response.status===403){const fresh=await fetch('/api/state',{cache:'no-store',signal:controller.signal});if(!fresh.ok)throw Error('登录已失效。内容已保留，请在另一页面重新登录后重试保存。');csrf=(await fresh.json()).csrf;response=await fetch('/api/project-state',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({changes}),signal:controller.signal});}
+        const result=await response.json();if(!response.ok)throw Error(result.error||'保存未成功，内容已保留');documents.db=result.document;return result.document.value.project_state[0].doc;
+      }catch(err){if(err.name==='TypeError'||err.name==='AbortError')throw Error('网络中断或保存超时，内容已临时保留，请重试保存。');throw err;}finally{clearTimeout(timeout);}
+    },
+    synced:state=>{daily=JSON.stringify(state);window.dispatchEvent(new CustomEvent('workbench:state-synced',{detail:state}));},
+    status:status=>{window.dispatchEvent(new CustomEvent('workbench:save-status',{detail:status}));if(!document.body)return;const message=status.phase==='saved'?'已保存到服务器 · '+new Date().toLocaleTimeString('zh-CN'):status.phase==='saving'?'正在后台保存，输入可继续':status.phase==='pending'?'有修改待保存，内容已临时保留':'尚未保存到服务器：'+status.message;notify(message,status.phase==='error');if(status.phase==='error'){const box=document.getElementById('onlineNotice');const retry=document.createElement('button');retry.textContent='重试保存';retry.onclick=()=>queue.flush().catch(()=>{});const draft=document.createElement('button');draft.textContent='查看未保存内容';draft.onclick=()=>showDraft({value:queue.snapshot(),at:new Date().toISOString()});box.append(' ',retry,' ',draft);}}
+  });
+  window.OnlineWorkbench={editable:true,failed:()=>failed||queue.failed(),
+    stageState(state){daily=JSON.stringify(state);try{sessionStorage.setItem('bayer_ui_v1',JSON.stringify(Object.fromEntries(['date','view','tab','wkStart','mode'].filter(k=>Object.hasOwn(state,k)).map(k=>[k,state[k]]))));}catch(e){}queue.stage(state);},
+    flushState:()=>queue.flush(),pending:()=>queue.pending(),composing:value=>queue.composing(value),
     async saveMinute(minute,action='create',expected=null){
+      await queue.flush();
       const headers={'Content-Type':'application/json'};
       // Obtain the current session token; old tabs must not submit a stale token.
       const fresh=await fetch('/api/state',{cache:'no-store'});
@@ -29,24 +53,25 @@
       const response=await fetch('/api/minutes',{method:'POST',headers,body:JSON.stringify({minute,action,expected})});
       const result=await response.json();
       if(!response.ok)throw Error(result.error||'保存失败，请重试；当前填写内容仍保留。');
-      function withoutMinutes(value){const copy=JSON.parse(JSON.stringify(value));delete copy.project_state[0].doc.uploadedMinutes;return JSON.stringify(copy);}
-      if(withoutMinutes(documents.db.value)===withoutMinutes(result.document.value)){
-        documents.db=result.document;csrf=latest.csrf;
-      }
+      documents.db=result.document;csrf=latest.csrf;await queue.adopt(result.document.value.project_state[0].doc);
       return result;
     },
     async mutateReport(kind,key,action,expected){
+      await queue.flush();
       const fresh=await fetch('/api/state',{cache:'no-store'});if(!fresh.ok)throw Error('登录已失效，请重新登录后重试。');const latest=await fresh.json();
       const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':latest.csrf},body:JSON.stringify({kind,key,action,expected})});const result=await response.json();if(!response.ok)throw Error(result.error||'保存失败，请重试。');
-      function withoutRecord(value){const copy=JSON.parse(JSON.stringify(value));const doc=copy.project_state[0].doc;for(const field of (kind==='daily'?['texts','archives','editing']:['weeks'])){if(doc[field])delete doc[field][key];}if(doc.deletedReports?.[kind])delete doc.deletedReports[kind][key];if(doc.deletedReports){for(const k of Object.keys(doc.deletedReports))if(!Object.keys(doc.deletedReports[k]).length)delete doc.deletedReports[k];if(!Object.keys(doc.deletedReports).length)delete doc.deletedReports;}return JSON.stringify(copy);}
-      if(withoutRecord(documents.db.value)===withoutRecord(result.document.value)){documents.db=result.document;csrf=latest.csrf;}
+      documents.db=result.document;csrf=latest.csrf;await queue.adopt(result.document.value.project_state[0].doc);
       return result.document.value.project_state[0].doc;
     },
     async loadMinutes(){
+      await queue.flush();
       const response=await fetch('/api/state',{cache:'no-store'});
       if(!response.ok)throw Error('列表未刷新：请重新登录后重试。');
-      const result=await response.json();return result.documents.db.value.project_state[0]?.doc?.uploadedMinutes||[];
+      const result=await response.json();documents=result.documents;csrf=result.csrf;await queue.adopt(result.documents.db.value.project_state[0].doc);return result.documents.db.value.project_state[0]?.doc?.uploadedMinutes||[];
     }
   };
-  document.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#12334b;color:white;font:13px system-ui';bar.innerHTML='<b>在线工作台</b><a href="/index.html#daily" style="color:white">日报与会议纪要</a><a href="/client.html" style="color:white">客户周报与问题记录</a><a href="/acceptance.html" style="color:white">功能验收</a><span style="margin-left:auto">已登录 · 内容在线保存</span><button id="onlineLogout" style="font:inherit;padding:4px 10px;border:1px solid #527084;background:transparent;color:white;border-radius:5px;cursor:pointer">退出</button>';document.body.prepend(bar);bar.querySelector('button').onclick=async()=>{const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:'{}'});if(r.ok)location.replace('/login');};});
+  window.addEventListener('beforeunload',event=>{if(queue.pending()){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('online',()=>{if(queue.pending())queue.flush().catch(()=>{});});
+  document.addEventListener('DOMContentLoaded',()=>{if(recovered.length){const box=document.createElement('div');box.style.cssText='padding:12px;background:#fff2d9;color:#714c17';const text=document.createElement('span');text.textContent='发现本浏览器未保存的内容；不会自动覆盖当前服务器数据。';const select=document.createElement('select');select.setAttribute('aria-label','选择未保存草稿');recovered.forEach((draft,i)=>{const option=document.createElement('option');option.value=i;option.textContent=(i+1)+' · '+draft.at;select.append(option);});select.value=String(recovered.length-1);const button=document.createElement('button');button.textContent='查看此前未保存内容';button.onclick=()=>showDraft(recovered[Number(select.value)]);box.append(text,select,button);document.body.prepend(box);}});
+  document.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#12334b;color:white;font:13px system-ui';bar.innerHTML='<b>在线工作台</b><a href="/index.html#daily" style="color:white">日报与会议纪要</a><a href="/client.html" style="color:white">客户周报与问题记录</a><a href="/acceptance.html" style="color:white">功能验收</a><span style="margin-left:auto">已登录 · 内容在线保存</span><button id="onlineLogout" style="font:inherit;padding:4px 10px;border:1px solid #527084;background:transparent;color:white;border-radius:5px;cursor:pointer">退出</button>';document.body.prepend(bar);bar.querySelector('button').onclick=async()=>{try{await queue.flush();}catch(err){return;}const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:'{}'});if(r.ok)location.replace('/login');};});
 })();

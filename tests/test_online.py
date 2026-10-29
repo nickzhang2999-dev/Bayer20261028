@@ -119,6 +119,17 @@ class OnlineTests(unittest.TestCase):
     self.assertEqual(self.call(client,'/index.html')[0],200)
    finally:process.terminate();process.wait();self.base=source_base
   _,after=self.call(source,'/api/state');self.assertEqual(after['documents'],original['documents'])
+ def test_project_patch_merges_unrelated_records_and_rejects_stale_edits(self):
+  a=self.client();self.login(a);_,initial=self.call(a,'/api/state');csrf=initial['csrf'];document=initial['documents']['db'];doc=document['value']['project_state'][0]['doc'];doc.setdefault('texts',{})['2026-10-29']='before';doc['texts']['2026-10-30']='other'
+  self.assertEqual(self.call(a,'/api/state',{'name':'db','revision':document['revision'],'value':document['value']},csrf)[0],200)
+  def change(date,before,after):return {'path':['texts',date],'hadBefore':True,'before':before,'hasAfter':True,'after':after}
+  other=change('2026-10-30','other','remote new');mine=change('2026-10-29','before','my new')
+  self.assertEqual(self.call(a,'/api/project-state',{'changes':[mine]})[0],403)
+  self.assertEqual(self.call(a,'/api/project-state',{'changes':[other]},csrf)[0],200)
+  status,saved=self.call(a,'/api/project-state',{'changes':[mine]},csrf);self.assertEqual(status,200);values=saved['document']['value']['project_state'][0]['doc']['texts'];self.assertEqual(values['2026-10-30'],'remote new');self.assertEqual(values['2026-10-29'],'my new')
+  self.assertEqual(self.call(a,'/api/project-state',{'changes':[mine]},csrf)[0],200)
+  self.assertEqual(self.call(a,'/api/project-state',{'changes':[change('2026-10-29','before','stale')]},csrf)[0],409)
+  self.assertEqual(self.call(a,'/api/project-state',{'changes':[{'path':['__proto__'],'hadBefore':False,'hasAfter':True,'after':{}}]},csrf)[0],400)
  def test_auth_shared_save_conflicts_and_restart(self):
   a=self.client();b=self.client()
   self.assertEqual(self.call(a,'/api/state')[0],401)

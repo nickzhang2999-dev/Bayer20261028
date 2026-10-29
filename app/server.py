@@ -89,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         if not target.is_relative_to((ROOT/'public').resolve()) or not target.is_file():return self.reply(404,{'error':'未找到页面'})
         body=target.read_bytes();ctype=mimetypes.guess_type(str(target))[0] or 'application/octet-stream'
         if target.suffix=='.html':
-            body=body.replace(b'<head>',b'<head><script src="/cloud-storage.js"></script>',1)
+            body=body.replace(b'<head>',b'<head><script src="/state-queue.js"></script><script src="/cloud-storage.js"></script>',1)
             text=body.decode('utf-8')
             for old,new in [('已保存到本地','已保存到在线工作台'),('数据保存在本机浏览器（localStorage）','数据保存在在线工作台'),('保存到本地','保存到在线工作台'),('本地数据已加载','在线数据已加载'),('客户版 · 本地版','客户版 · 在线版'),('当前本地数据','当前在线数据'),('本机存储','在线存储')]:text=text.replace(old,new)
             # Version local scripts and styles by their contents so older browser/CDN copies cannot survive a deployment.
@@ -140,6 +140,27 @@ class Handler(BaseHTTPRequestHandler):
                 for n,r,v in rows:
                     db.execute('UPDATE documents SET value=?,revision=revision+1 WHERE name=?',(json.dumps(data[n],ensure_ascii=False),n));db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(n,r+1,USERNAME))
             return self.reply(200,{'ok':True,'counts':backup.counts(data),'recoveryPointSaved':True})
+        if path=='/api/project-state':
+            changes=body.get('changes')
+            if not isinstance(changes,list) or not changes or len(changes)>2000:return self.reply(400,{'error':'保存内容格式不正确'})
+            with connect() as db:
+                db.execute('BEGIN IMMEDIATE');revision,raw=db.execute("SELECT revision,value FROM documents WHERE name='db'").fetchone();value=json.loads(raw);doc=value['project_state'][0]['doc']
+                for change in changes:
+                    if not isinstance(change,dict):return self.reply(400,{'error':'修改格式不正确'})
+                    path=change.get('path')
+                    if not isinstance(path,list) or not 1<=len(path)<=2 or not all(isinstance(k,str) and k and k not in ('__proto__','constructor','prototype') for k in path):return self.reply(400,{'error':'修改路径不正确'})
+                    if len(path)==2 and path[0] not in ('texts','archives','editing','weeks','deletedReports'):return self.reply(400,{'error':'不支持的修改路径'})
+                    if not isinstance(change.get('hadBefore'),bool) or not isinstance(change.get('hasAfter'),bool):return self.reply(400,{'error':'修改版本信息不正确'})
+                    parent=doc if len(path)==1 else doc.get(path[0],{})
+                    if not isinstance(parent,dict):return self.reply(409,{'error':'记录结构已变化，请保留内容后刷新'})
+                    present=path[-1] in parent;current=parent.get(path[-1]);matches=present==change['hadBefore'] and (not present or current==change.get('before'));already=present==change['hasAfter'] and (not present or current==change.get('after'))
+                    if not matches and not already and path[0] not in ('view','date','tab','wkStart'):return self.reply(409,{'error':'这条记录已在其他页面修改。未保存内容已保留，请核对后再保存。'})
+                for change in changes:
+                    path=change['path'];parent=doc if len(path)==1 else doc.setdefault(path[0],{})
+                    if change['hasAfter']:parent[path[-1]]=change.get('after')
+                    else:parent.pop(path[-1],None)
+                db.execute("UPDATE documents SET value=?,revision=revision+1 WHERE name='db'",(json.dumps(value,ensure_ascii=False),));db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',('db',revision+1,USERNAME))
+            return self.reply(200,{'ok':True,'document':{'revision':revision+1,'value':value}})
         if path=='/api/minutes':
             minute=body.get('minute');action=body.get('action','create')
             if action not in ('create','update','delete','restore'):return self.reply(400,{'error':'不支持的会议操作'})

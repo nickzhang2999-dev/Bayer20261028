@@ -919,11 +919,17 @@ if(!state.project) state.project = Object.assign({}, DEFAULT_PROJECT);
 if(!state.editing) state.editing = {};
 if(!state.weeks) state.weeks = {};
 
+try{if(window.OnlineWorkbench){const ui=JSON.parse(sessionStorage.getItem('bayer_ui_v1')||'{}');for(const key of ['date','view','tab','wkStart','mode'])if(ui[key]!==undefined)state[key]=ui[key];}}catch(e){}
+
 /* ---------------- 云端同步 ---------------- */
 const CLOUD_CFG = { endpoint:'', oauthRelayBaseUrl:'', publishableKey:'' };  /* 离线/本地版：不连接任何云端 */
 const CLOUD = { client:null, ready:false, rowId:null, saving:false, dirty:false, pending:false, lastAt:null, suspend:false, mode:'init', crDoc:null, crWeek:null, crAt:null };
+window.addEventListener('workbench:save-status',event=>{const s=event.detail;CLOUD.dirty=s.pending;CLOUD.saving=s.phase==='saving';setSyncState(s.phase==='saved'?'ok':s.phase==='error'?'error':s.phase==='saving'?'saving':'dirty',s.phase==='error'?s.message:'');});
+window.addEventListener('workbench:state-synced',event=>{state=event.detail;});
+
 
 function saveLocalOnly(){
+  if(window.OnlineWorkbench){ if(!CLOUD.suspend)OnlineWorkbench.stageState(state); return; }
   try{
     localStorage.setItem(KEY, JSON.stringify(state));
     // 同步写入共用本地库，避免刷新时旧版本覆盖刚保存的定稿。
@@ -945,7 +951,7 @@ function setSyncState(kind, msg){
     ok:      ['ok', '已保存到本地 · ' + new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})],
     saving:  ['', '保存中…'],
     dirty:   ['', '有修改待保存'],
-    error:   ['', '同步失败，已存本地'],
+    error:   ['', '尚未保存到服务器，内容已临时保留'],
     local:   ['', '本地模式（仅本机可见）'],
     init:    ['', '连接中…']
   };
@@ -1085,6 +1091,7 @@ function rehydrate(){
 
 let cloudRetry = 0, cloudRetryTimer = null;
 async function pushCloud(){
+  if(window.OnlineWorkbench){try{await OnlineWorkbench.flushState();}catch(err){}return;}
   if(!CLOUD.client){ setSyncState('local'); return; }
   if(!CLOUD.ready){
     CLOUD.dirty = true;
@@ -1131,6 +1138,7 @@ async function pushCloud(){
 
 let saveTimer = null;
 function save(){
+  if(window.OnlineWorkbench){OnlineWorkbench.stageState(state);return;}
   saveLocalOnly();
   if(CLOUD.suspend) return;
   if(!CLOUD.client){ setSyncState('local'); return; }
@@ -1140,6 +1148,7 @@ function save(){
   saveTimer = setTimeout(()=> pushCloud(), 900);
 }
 function saveNow(){
+  if(window.OnlineWorkbench){OnlineWorkbench.stageState(state);OnlineWorkbench.flushState().catch(()=>{});return;}
   saveLocalOnly();
   if(!CLOUD.client){ setSyncState('local'); toast('本机存储不可用，内容仅在本页面'); return; }
   CLOUD.dirty = true;
@@ -1264,6 +1273,8 @@ function onInput(){
   gen();
 }
 ta.addEventListener('input', onInput);
+ta.addEventListener('compositionstart',()=>window.OnlineWorkbench?.composing(true));
+ta.addEventListener('compositionend',()=>window.OnlineWorkbench?.composing(false));
 $$('.tagbtn').forEach(b=> b.onclick = ()=> insertTag(b.dataset.tag));
 
 function collect(){
@@ -1378,6 +1389,7 @@ $$('.tab').forEach(t=>{
 /* 复制 / toast */
 let toastTimer;
 function toast(msg){
+  if(window.OnlineWorkbench?.pending() && /已保存|已存档|保存成功/.test(msg))msg='修改已临时保留，等待服务器保存';
   const el = $('#toast'); if(!el) return;
   el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.classList.remove('show'), 1900);

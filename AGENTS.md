@@ -44,3 +44,5 @@ CDS 凭据仅保存于 `.cds/credentials.json`，权限 0600，并加入本地 G
 部署源目录保护：当前 CDS 平台不展开 cacheMounts 的变量。cds-compose.yml 中的业务页面源路径只适用于 codex/cds-online-delivery，必须与目标 branch status 的 worktreePath 完全一致。新分支部署前先核对并更新路径，不能读取或部署其他分支的页面。通用公开镜像不得 COPY public/、seed/、backups/、reference/、.cds/ 或任何凭据。
 
 当前 CDS 导入兼容：导入后先运行 scripts/configure_cds_mounts.py，再部署；只挂载 public/ 和 seed/，不得挂整个仓库。脚本只允许唯一交付分支，新增分支必须独立配置。内置 smoke 的 hash 路径错误须如实记录，用本项目真实公网用户路径补充验证。
+
+线上服务器是正式业务数据的唯一来源。功能与性能写入验证必须使用最新线上备份恢复出的隔离副本，不得在正式数据中加入测试标记、修改正文或删除/恢复业务记录来验收。发布前后只读核对业务内容；不得用本地旧副本覆盖线上数据。后台合并保存必须检查被修改记录的原值，保留其他记录的更新；失败内容应保留供用户核对，不得自动覆盖服务器的新版本。
