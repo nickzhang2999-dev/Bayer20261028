@@ -4,6 +4,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit,unquote
+import backup
 
 ROOT=Path(os.environ.get('APP_ROOT',str(Path(__file__).resolve().parent.parent)))
 DATA=Path(os.environ.get('DATA_DIR',str(ROOT/'.cds/session/data')))
@@ -54,7 +55,8 @@ class Handler(BaseHTTPRequestHandler):
         return None
     def body(self):
         size=int(self.headers.get('Content-Length','0'))
-        if not 0<size<=4*1024*1024:raise ValueError('请求内容为空或过大')
+        limit=32*1024*1024 if urlsplit(self.path).path.startswith('/api/backup/') else 4*1024*1024
+        if not 0<size<=limit:raise ValueError('请求内容为空或过大')
         return json.loads(self.rfile.read(size))
     def same_origin(self):
         origin=self.headers.get('Origin')
@@ -75,6 +77,12 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/state':
             with connect() as db:rows=db.execute('SELECT name,revision,value FROM documents').fetchall()
             return self.reply(200,{'csrf':session['csrf'],'documents':{n:{'revision':r,'value':json.loads(v)} for n,r,v in rows}})
+        if path=='/api/backup/data':
+            with connect() as db:rows=db.execute('SELECT name,value FROM documents').fetchall()
+            data=backup.package({n:json.loads(v) for n,v in rows})
+            return self.reply(200,json.dumps(data,ensure_ascii=False,indent=2).encode(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="bayer-all-data.json"'})
+        if path=='/api/backup/structure':
+            return self.reply(200,backup.structure(ROOT,Path(__file__).parent),'application/zip',{'Content-Disposition':'attachment; filename="bayer-page-structure.zip"'})
         if path.startswith('/api/'):return self.reply(404,{'error':'未找到接口'})
         relative=unquote(path).lstrip('/') or 'index.html'
         target=(ROOT/'public'/relative).resolve()
@@ -117,6 +125,21 @@ class Handler(BaseHTTPRequestHandler):
             try:token=SimpleCookie(self.headers.get('Cookie',''))['bayer_session'].value;SESSIONS.pop(token,None)
             except KeyError:pass
             return self.reply(200,{'ok':True},headers={'Set-Cookie':'bayer_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})
+        if path in ('/api/backup/check','/api/backup/restore'):
+            try:data=backup.validate(body.get('backup'))
+            except (ValueError,TypeError,KeyError,AttributeError) as err:return self.reply(400,{'error':str(err) or '备份内容不正确'})
+            if path.endswith('/check'):
+                with connect() as db:revisions=dict(db.execute('SELECT name,revision FROM documents').fetchall())
+                return self.reply(200,{'ok':True,'counts':backup.counts(data),'revisions':revisions,'exportedAt':body['backup'].get('exportedAt')})
+            if body.get('confirmed') is not True:return self.reply(400,{'error':'请先核对备份并明确确认恢复'})
+            with connect() as db:
+                db.execute('BEGIN IMMEDIATE');rows=db.execute('SELECT name,revision,value FROM documents').fetchall()
+                if {n:r for n,r,v in rows}!=body.get('revisions'):return self.reply(409,{'error':'线上数据刚发生变化，请重新检查并导出最新备份后再恢复'})
+                recovery=DATA/'recovery';recovery.mkdir(mode=0o700,exist_ok=True)
+                point=recovery/(str(time.time_ns())+'.json');point.write_bytes(backup.canonical(backup.package({n:json.loads(v) for n,r,v in rows})));point.chmod(0o600)
+                for n,r,v in rows:
+                    db.execute('UPDATE documents SET value=?,revision=revision+1 WHERE name=?',(json.dumps(data[n],ensure_ascii=False),n));db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(n,r+1,USERNAME))
+            return self.reply(200,{'ok':True,'counts':backup.counts(data),'recoveryPointSaved':True})
         if path=='/api/minutes':
             minute=body.get('minute');action=body.get('action','create')
             if action not in ('create','update','delete','restore'):return self.reply(400,{'error':'不支持的会议操作'})

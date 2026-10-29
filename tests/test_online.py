@@ -1,4 +1,4 @@
-import unittest,tempfile,subprocess,os,secrets,hashlib,socket,time,json,urllib.request,urllib.error,http.cookiejar
+import unittest,tempfile,subprocess,os,secrets,hashlib,socket,time,json,urllib.request,urllib.error,http.cookiejar,io,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 class OnlineTests(unittest.TestCase):
@@ -80,6 +80,45 @@ class OnlineTests(unittest.TestCase):
    restored=result['document']['value']['project_state'][0]['doc']
    for f in fields:self.assertEqual(restored[f][key],expected[f])
    self.assertNotIn(key,restored['deletedReports'][kind])
+ def test_backup_export_and_portable_restore_in_isolated_environment(self):
+  source=self.client();self.assertEqual(self.call(source,'/api/backup/data')[0],401);self.login(source)
+  _,original=self.call(source,'/api/state');status,exported=self.call(source,'/api/backup/data');self.assertEqual(status,200)
+  self.assertEqual(exported['format'],'bayer-workbench-backup');self.assertEqual(set(exported['documents']),{'db','acceptance'})
+  status,archive=self.call(source,'/api/backup/structure');self.assertEqual(status,200)
+  with tempfile.TemporaryDirectory() as folder:
+   root=Path(folder)
+   with zipfile.ZipFile(io.BytesIO(archive)) as z:
+    self.assertIn('app/backup.py',z.namelist());self.assertIn('start.py',z.namelist());self.assertIn('public/backup-tools.js',z.namelist())
+    self.assertFalse(any('.cds/' in name or name.startswith('data/') for name in z.namelist()))
+    for name in z.namelist():self.assertNotIn(self.password.encode(),z.read(name))
+    z.extractall(root)
+   with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+   env={**self.env,'APP_ROOT':folder,'DATA_DIR':str(root/'data'),'PORT':str(port)}
+   process=subprocess.Popen(['python3',str(root/'app/server.py')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+   source_base=self.base;self.base=f'http://127.0.0.1:{port}'
+   try:
+    for _ in range(100):
+     try:
+      if urllib.request.urlopen(self.base+'/healthz').status==200:break
+     except Exception:time.sleep(.03)
+    client=self.client();self.login(client);_,state=self.call(client,'/api/state');csrf=state['csrf']
+    status,checked=self.call(client,'/api/backup/check',{'backup':exported},csrf);self.assertEqual(status,200)
+    altered=json.loads(json.dumps(exported));altered['documents']['acceptance']['modules'].append({'id':'tampered'})
+    self.assertEqual(self.call(client,'/api/backup/check',{'backup':altered},csrf)[0],400)
+    self.assertEqual(self.call(client,'/api/backup/restore',{'backup':exported,'revisions':checked['revisions']},csrf)[0],400)
+    self.assertEqual(self.call(client,'/api/backup/restore',{'backup':exported,'revisions':{},'confirmed':True},csrf)[0],409)
+    self.assertEqual(self.call(client,'/api/backup/restore',{'backup':exported,'revisions':checked['revisions'],'confirmed':True},csrf)[0],200)
+    _,restored=self.call(client,'/api/state');self.assertEqual({n:d['value'] for n,d in restored['documents'].items()},exported['documents'])
+    self.assertEqual(len(list((root/'data/recovery').glob('*.json'))),1)
+    process.terminate();process.wait();process=subprocess.Popen(['python3',str(root/'app/server.py')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    for _ in range(100):
+     try:
+      if urllib.request.urlopen(self.base+'/healthz').status==200:break
+     except Exception:time.sleep(.03)
+    self.login(client);_,persisted=self.call(client,'/api/state');self.assertEqual({n:d['value'] for n,d in persisted['documents'].items()},exported['documents'])
+    self.assertEqual(self.call(client,'/index.html')[0],200)
+   finally:process.terminate();process.wait();self.base=source_base
+  _,after=self.call(source,'/api/state');self.assertEqual(after['documents'],original['documents'])
  def test_auth_shared_save_conflicts_and_restart(self):
   a=self.client();b=self.client()
   self.assertEqual(self.call(a,'/api/state')[0],401)
