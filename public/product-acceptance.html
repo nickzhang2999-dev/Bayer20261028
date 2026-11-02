@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>拜耳项目 · 产品验收</title><link rel="stylesheet" href="acceptance-demo.css"><link rel="stylesheet" href="product-acceptance.css"></head><body>
+<nav><b>拜耳项目工作台</b><a href="index.html#daily">日报工作台</a><a href="client.html">客户制报</a><a href="index.html#minutes">会议纪要</a><a href="acceptance.html">功能验收</a><a class="active" href="product-acceptance.html">产品验收</a><a href="https://map.ebcone.net/s/wp/e9ev3mDEyeCu" target="_blank" rel="noopener noreferrer">产品图谱</a><span>产品验收 · 在线共享保存</span></nav>
+<main><header><div><div class="eyebrow">PRODUCT ACCEPTANCE</div><h1>产品验收</h1><p>按客户的产品需求逐条记录，跟踪整体产品效果与交付状态。</p></div><div class="header-actions"><span id="saveHint">连接服务器中…</span><button id="add" class="primary">＋ 新增产品需求</button></div></header>
+<section class="stats" id="stats"></section>
+<section class="panel"><div class="section-top"><div class="tabs"><button id="activeTab" class="selected">产品需求清单</button><button id="trashTab">已删除</button></div><span class="muted">点击编辑 → 在当前行填写 → 保存</span></div>
+<div class="filters"><input id="search" type="search" aria-label="搜索产品名称或归属活动" placeholder="搜索产品名称或归属活动"><select id="status" aria-label="需求状态"></select><button id="clear">清除筛选</button><span id="count" class="muted"></span></div>
+<div class="product-scroll"><table class="product-table"><thead><tr><th>产品名称</th><th>归属活动</th><th>状态</th><th>详细效果图链接</th><th>最近保存</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty" class="product-empty" hidden><div class="empty-icon">＋</div><h2>从第一条产品需求开始</h2><p>填写产品名称、归属活动、需求状态和效果图链接。所有内容均在当前页面编辑。</p><button id="emptyAdd" class="primary">新增产品需求</button></div>
+</section><p class="footnote">产品需求保存于在线服务器。这里只填写效果图链接，不上传附件。</p><p class="footnote">“功能验收”用于对照功能明细；“产品验收”用于跟踪每个产品需求的整体效果，两份清单独立保存。</p>
+</main><div id="toast" role="status"></div><script src="product-online.js"></script><script src="product-acceptance.js"></script></body></html>
