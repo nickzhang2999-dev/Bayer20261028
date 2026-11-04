@@ -119,6 +119,32 @@ class OnlineTests(unittest.TestCase):
     self.assertEqual(self.call(client,'/index.html')[0],200)
    finally:process.terminate();process.wait();self.base=source_base
   _,after=self.call(source,'/api/state');self.assertEqual(after['documents'],original['documents'])
+ def test_key_information_attachments_lifecycle_and_backup(self):
+  import base64,sys
+  sys.path.insert(0,str(ROOT/'app'));import backup
+  a=self.client();anonymous=self.client();self.login(a);_,before=self.call(a,'/api/state');csrf=before['csrf']
+  record={'id':'key-test','name':'逻辑确认','link':'https://example.com/diagram','note':'完整备注','files':[{'id':'text','name':'说明.md','data':base64.b64encode('附件原文'.encode()).decode()}]}
+  self.assertEqual(self.call(anonymous,'/api/key-information')[0],401)
+  self.assertEqual(self.call(a,'/api/key-information',{'record':record})[0],403)
+  status,result=self.call(a,'/api/key-information',{'record':record},csrf);self.assertEqual(status,200)
+  saved=next(r for r in result['items'] if r['id']=='key-test');self.assertNotIn('data',saved['files'][0])
+  path='/api/key-information/attachment/key-test/text'
+  self.assertEqual(self.call(anonymous,path)[0],401);self.assertEqual(self.call(a,path),(200,'附件原文'.encode()))
+  self.assertEqual(self.call(a,'/api/key-information',{'record':record},csrf)[0],409)
+  edited={**saved,'name':'修改后的逻辑'}
+  self.assertEqual(self.call(a,'/api/key-information',{'record':edited,'expectedVersion':saved['version']},csrf)[0],200)
+  _,result=self.call(a,'/api/key-information');saved=next(r for r in result['items'] if r['id']=='key-test')
+  for action in ('delete','restore'):
+   status,result=self.call(a,'/api/key-information',{'record':saved,'action':action,'expectedVersion':saved['version']},csrf);self.assertEqual(status,200)
+   saved=next(r for r in result['items'] if r['id']=='key-test');self.assertEqual(bool(saved.get('deletedAt')),action=='delete')
+  self.process.terminate();self.process.wait();type(self).start();self.login(a)
+  _,state=self.call(a,'/api/state');self.assertEqual(state['documents'],before['documents']);self.assertNotIn('key_information',state['documents'])
+  self.assertEqual(self.call(a,path),(200,'附件原文'.encode()))
+  _,exported=self.call(a,'/api/backup/data');validated=backup.validate(exported)
+  original=next(r for r in validated['key_information']['items'] if r['id']=='key-test');self.assertEqual(base64.b64decode(original['files'][0]['data']),'附件原文'.encode())
+  _,checked=self.call(a,'/api/backup/check',{'backup':exported},state['csrf'])
+  self.assertEqual(self.call(a,'/api/backup/restore',{'backup':exported,'revisions':checked['revisions'],'confirmed':True},state['csrf'])[0],200)
+  self.assertEqual(self.call(a,path),(200,'附件原文'.encode()))
  def test_project_patch_merges_unrelated_records_and_rejects_stale_edits(self):
   a=self.client();self.login(a);_,initial=self.call(a,'/api/state');csrf=initial['csrf'];document=initial['documents']['db'];doc=document['value']['project_state'][0]['doc'];doc.setdefault('texts',{})['2026-10-29']='before';doc['texts']['2026-10-30']='other'
   self.assertEqual(self.call(a,'/api/state',{'name':'db','revision':document['revision'],'value':document['value']},csrf)[0],200)

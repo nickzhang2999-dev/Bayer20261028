@@ -1,5 +1,6 @@
 """Portable authenticated backups. Runtime credentials are never exported."""
 import copy,datetime,hashlib,io,json,zipfile,re
+import key_information
 from pathlib import Path
 FORMAT='bayer-workbench-backup'
 def canonical(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
@@ -13,7 +14,7 @@ def package(documents):
 def validate(backup):
     if not isinstance(backup,dict) or backup.get('format')!=FORMAT or backup.get('version')!=1:raise ValueError('请选择本系统导出的完整数据备份（版本 1）')
     data=backup.get('documents')
-    if not isinstance(data,dict) or set(data)!= {'db','acceptance'}:raise ValueError('备份缺少工作台或功能验收数据')
+    if not isinstance(data,dict) or not {'db','acceptance'}<=set(data) or not set(data)<={'db','acceptance','key_information'}:raise ValueError('备份缺少工作台或功能验收数据')
     if hashlib.sha256(canonical(data)).hexdigest()!=backup.get('sha256'):raise ValueError('备份校验失败，文件可能不完整或已被改动')
     db=data['db'];acc=data['acceptance']
     if not isinstance(db,dict) or not isinstance(db.get('project_state'),list) or len(db['project_state'])!=1 or not isinstance(db['project_state'][0].get('doc'),dict) or not isinstance(db.get('client_reports'),list):raise ValueError('工作台数据结构不正确')
@@ -22,10 +23,23 @@ def validate(backup):
         if not isinstance(doc.get(field,{}),dict):raise ValueError('日报或周报记录格式不正确')
     if not isinstance(doc.get('uploadedMinutes',[]),list) or not isinstance(doc.get('deletedReports',{}),dict):raise ValueError('会议或已删除记录格式不正确')
     if not isinstance(acc,dict) or not isinstance(acc.get('modules'),list):raise ValueError('功能验收数据结构不正确')
+    if 'key_information' in data:
+        info=data['key_information']
+        if not isinstance(info,dict) or not isinstance(info.get('items'),list):raise ValueError('关键信息记录格式不正确')
+        seen=set()
+        for record in info['items']:
+            if not isinstance(record,dict) or not key_information.valid_id(record.get('id')) or record['id'] in seen:raise ValueError('关键信息编号不正确或重复')
+            seen.add(record['id'])
+            if not isinstance(record.get('version'),int) or record['version']<1:raise ValueError('关键信息版本不正确')
+            for field in ('createdAt','updatedAt'):
+                if not isinstance(record.get(field),str):raise ValueError('关键信息时间不正确')
+                datetime.datetime.fromisoformat(record[field])
+            checked=key_information.change({'items':[]},{'record':record})['items'][0]
+            record['files']=checked['files']
     return clean(copy.deepcopy(data))
 def counts(data):
     db=data['db'];doc=db['project_state'][0]['doc']
-    return {'日报':len(set(doc.get('texts',{}))|set(doc.get('archives',{}))),'周报':len(doc.get('weeks',{})),'会议纪要':len([m for m in doc.get('uploadedMinutes',[]) if not m.get('deleted')]),'客户周报':len(db.get('client_reports',[])),'验收模块':len(data['acceptance'].get('modules',[])),'问题记录':len(db.get('issue_tickets',[])),'已删除记录':sum(len(v) for v in doc.get('deletedReports',{}).values())+len([m for m in doc.get('uploadedMinutes',[]) if m.get('deleted')])}
+    return {'日报':len(set(doc.get('texts',{}))|set(doc.get('archives',{}))),'周报':len(doc.get('weeks',{})),'会议纪要':len([m for m in doc.get('uploadedMinutes',[]) if not m.get('deleted')]),'客户周报':len(db.get('client_reports',[])),'验收模块':len(data['acceptance'].get('modules',[])),'关键信息':len(data.get('key_information',{}).get('items',[])),'关键信息附件':sum(len(r.get('files',[])) for r in data.get('key_information',{}).get('items',[])),'问题记录':len(db.get('issue_tickets',[])),'已删除记录':sum(len(v) for v in doc.get('deletedReports',{}).values())+len([m for m in doc.get('uploadedMinutes',[]) if m.get('deleted')])}
 def structure(root,app):
     files={}
     for path in (root/'public').rglob('*'):
@@ -35,7 +49,7 @@ def structure(root,app):
                 text=body.decode('utf-8');text=re.sub(r"((?:[\"']?clientPass[\"']?)\s*:\s*)(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')",r'\1""',text);body=text.encode()
             if path.name=='restore-data.js':body=b'/* Restore business data from the separately exported JSON backup. */'
             files[str(path.relative_to(root))]=body
-    for name in ('server.py','login.html','backup.py'):files['app/'+name]=(app/name).read_bytes()
+    for name in ('server.py','login.html','backup.py','key_information.py'):files['app/'+name]=(app/name).read_bytes()
     files['seed/db.json']=canonical({'project_state':[{'id':1,'doc':{}}],'client_reports':[]})
     files['seed/acceptance.json']=canonical({'modules':[]})
     files['start.py']=START.encode()

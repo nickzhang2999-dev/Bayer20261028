@@ -4,7 +4,8 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit,unquote
-import backup
+import backup,key_information,base64
+from urllib.parse import quote
 
 ROOT=Path(os.environ.get('APP_ROOT',str(Path(__file__).resolve().parent.parent)))
 DATA=Path(os.environ.get('DATA_DIR',str(ROOT/'.cds/session/data')))
@@ -55,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         return None
     def body(self):
         size=int(self.headers.get('Content-Length','0'))
-        limit=32*1024*1024 if urlsplit(self.path).path.startswith('/api/backup/') else 4*1024*1024
+        limit=(512 if urlsplit(self.path).path.startswith('/api/backup/') else 144 if urlsplit(self.path).path=='/api/key-information' else 4)*1024*1024
         if not 0<size<=limit:raise ValueError('请求内容为空或过大')
         return json.loads(self.rfile.read(size))
     def same_origin(self):
@@ -75,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith('/api/'):return self.reply(401,{'error':'请先登录'})
             return self.redirect('/login')
         if path=='/api/state':
-            with connect() as db:rows=db.execute('SELECT name,revision,value FROM documents').fetchall()
+            with connect() as db:rows=db.execute("SELECT name,revision,value FROM documents WHERE name IN ('db','acceptance')").fetchall()
             return self.reply(200,{'csrf':session['csrf'],'documents':{n:{'revision':r,'value':json.loads(v)} for n,r,v in rows}})
         if path=='/api/backup/data':
             with connect() as db:rows=db.execute('SELECT name,value FROM documents').fetchall()
@@ -83,6 +84,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,json.dumps(data,ensure_ascii=False,indent=2).encode(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="bayer-all-data.json"'})
         if path=='/api/backup/structure':
             return self.reply(200,backup.structure(ROOT,Path(__file__).parent),'application/zip',{'Content-Disposition':'attachment; filename="bayer-page-structure.zip"'})
+        if path=='/api/key-information' or path.startswith('/api/key-information/attachment/'):
+            with connect() as db:row=db.execute("SELECT value FROM documents WHERE name='key_information'").fetchone()
+            value=json.loads(row[0]) if row else {'items':[]}
+            if path=='/api/key-information':return self.reply(200,key_information.metadata(value))
+            parts=path.split('/')
+            if len(parts)!=6:return self.reply(404,{'error':'附件不存在'})
+            record=next((r for r in value['items'] if r['id']==parts[4]),None)
+            attachment=next((f for f in (record or {}).get('files',[]) if f['id']==parts[5]),None)
+            if not attachment:return self.reply(404,{'error':'附件不存在'})
+            return self.reply(200,base64.b64decode(attachment['data']),attachment['type'],headers={'Content-Disposition':"inline; filename*=UTF-8''"+quote(attachment['name']),'Content-Security-Policy':"default-src 'none'; sandbox"})
         if path.startswith('/api/'):return self.reply(404,{'error':'未找到接口'})
         relative=unquote(path).lstrip('/') or 'index.html'
         target=(ROOT/'public'/relative).resolve()
@@ -125,6 +136,17 @@ class Handler(BaseHTTPRequestHandler):
             try:token=SimpleCookie(self.headers.get('Cookie',''))['bayer_session'].value;SESSIONS.pop(token,None)
             except KeyError:pass
             return self.reply(200,{'ok':True},headers={'Set-Cookie':'bayer_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})
+        if path=='/api/key-information':
+            try:
+                with connect() as db:
+                    db.execute('BEGIN IMMEDIATE');row=db.execute("SELECT revision,value FROM documents WHERE name='key_information'").fetchone()
+                    revision,value=(row[0],json.loads(row[1])) if row else (0,{'items':[]})
+                    value=key_information.change(value,body)
+                    db.execute("INSERT INTO documents(name,revision,value) VALUES ('key_information',?,?) ON CONFLICT(name) DO UPDATE SET revision=excluded.revision,value=excluded.value",(revision+1,json.dumps(value,ensure_ascii=False)))
+                    db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',('key_information',revision+1,USERNAME))
+                return self.reply(200,key_information.metadata(value))
+            except RuntimeError as e:return self.reply(409,{'error':str(e)})
+            except (ValueError,TypeError,KeyError) as e:return self.reply(400,{'error':str(e)})
         if path in ('/api/backup/check','/api/backup/restore'):
             try:data=backup.validate(body.get('backup'))
             except (ValueError,TypeError,KeyError,AttributeError) as err:return self.reply(400,{'error':str(err) or '备份内容不正确'})
@@ -137,8 +159,9 @@ class Handler(BaseHTTPRequestHandler):
                 if {n:r for n,r,v in rows}!=body.get('revisions'):return self.reply(409,{'error':'线上数据刚发生变化，请重新检查并导出最新备份后再恢复'})
                 recovery=DATA/'recovery';recovery.mkdir(mode=0o700,exist_ok=True)
                 point=recovery/(str(time.time_ns())+'.json');point.write_bytes(backup.canonical(backup.package({n:json.loads(v) for n,r,v in rows})));point.chmod(0o600)
-                for n,r,v in rows:
-                    db.execute('UPDATE documents SET value=?,revision=revision+1 WHERE name=?',(json.dumps(data[n],ensure_ascii=False),n));db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(n,r+1,USERNAME))
+                for n in data:
+                    r=dict((name,rev) for name,rev,raw in rows).get(n,0)
+                    db.execute('INSERT INTO documents(name,revision,value) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value,revision=documents.revision+1',(n,r+1,json.dumps(data[n],ensure_ascii=False)));db.execute('INSERT INTO audit(document,revision,actor) VALUES (?,?,?)',(n,r+1,USERNAME))
             return self.reply(200,{'ok':True,'counts':backup.counts(data),'recoveryPointSaved':True})
         if path=='/api/project-state':
             changes=body.get('changes')
