@@ -919,13 +919,17 @@ if(!state.project) state.project = Object.assign({}, DEFAULT_PROJECT);
 if(!state.editing) state.editing = {};
 if(!state.weeks) state.weeks = {};
 
-try{if(window.OnlineWorkbench){const ui=JSON.parse(sessionStorage.getItem('bayer_ui_v1')||'{}');for(const key of ['date','view','tab','wkStart','mode'])if(ui[key]!==undefined)state[key]=ui[key];}}catch(e){}
+if(window.OnlineWorkbench){
+  const openedToday=fmt(new Date());
+  state.date=openedToday;
+  try{const ui=JSON.parse(sessionStorage.getItem('bayer_ui_v1')||'{}');const sameDay=sessionStorage.getItem('bayer_ui_day')===openedToday;for(const key of ['date','view','tab','wkStart','mode'])if(ui[key]!==undefined&&(key!=='date'||sameDay))state[key]=ui[key];sessionStorage.setItem('bayer_ui_day',openedToday);}catch(e){}
+}
 
 /* ---------------- 云端同步 ---------------- */
 const CLOUD_CFG = { endpoint:'', oauthRelayBaseUrl:'', publishableKey:'' };  /* 离线/本地版：不连接任何云端 */
 const CLOUD = { client:null, ready:false, rowId:null, saving:false, dirty:false, pending:false, lastAt:null, suspend:false, mode:'init', crDoc:null, crWeek:null, crAt:null };
 window.addEventListener('workbench:save-status',event=>{const s=event.detail;CLOUD.dirty=s.pending;CLOUD.saving=s.phase==='saving';setSyncState(s.phase==='saved'?'ok':s.phase==='error'?'error':s.phase==='saving'?'saving':'dirty',s.phase==='error'?s.message:'');});
-window.addEventListener('workbench:state-synced',event=>{state=event.detail;});
+window.addEventListener('workbench:state-synced',event=>{state=event.detail;renderHist();});
 
 
 function saveLocalOnly(){
@@ -1270,7 +1274,7 @@ function onInput(){
   }
   save();
   $('#cnt').textContent = parseLines(ta.value).length + ' 条';
-  gen();
+  gen(); renderHist();
 }
 ta.addEventListener('input', onInput);
 ta.addEventListener('compositionstart',()=>window.OnlineWorkbench?.composing(true));
