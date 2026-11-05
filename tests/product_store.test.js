@@ -40,3 +40,11 @@ test('failed saves can retry, soft delete and restore retain product content',as
   await a.save('p1',original,undefined);const removed={...original,deletedAt:'now'};await a.save('p1',removed,original);await a.save('p1',original,removed);
   assert.equal(f.snapshot().productAcceptance.items.length,1);assert.equal(f.snapshot().productAcceptance.items[0].deletedAt,undefined);
 });
+
+test('product manager persists and stale assignments cannot overwrite a newer owner',async()=>{
+ const f=fixture(),a=f.tab();await a.ready;const original=record('p1');await a.save('p1',original,undefined);
+ const b=f.tab();await b.ready;const assigned={...original,productManager:'经理甲'};await a.save('p1',assigned,original);
+ await assert.rejects(b.save('p1',{...original,productManager:'经理乙'},original),/其他页面修改/);
+ assert.equal(f.snapshot().productAcceptance.items[0].productManager,'经理甲');
+ assert.deepEqual(f.snapshot().modules,[{id:'legacy'}]);
+});

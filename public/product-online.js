@@ -1,7 +1,7 @@
 /* Product acceptance uses its own collection inside the existing protected backup document. */
 window.ProductPersistence=(()=>{
   let busy=false;
-  const fields=['id','name','activity','status','link','updatedAt','deletedAt'];
+  const fields=['id','name','activity','productManager','status','link','updatedAt','deletedAt'];
   const normalize=r=>r?Object.fromEntries(fields.map(k=>[k,r[k]||''])):null;
   const equal=(a,b)=>JSON.stringify(normalize(a))===JSON.stringify(normalize(b));
   async function state(){const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('连接或登录已失效，填写内容仍保留，请重新登录后重试。');return r.json();}
