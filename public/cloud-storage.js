@@ -89,7 +89,7 @@
     const bar=document.createElement('nav');bar.id='workbenchNavigation';bar.setAttribute('aria-label','工作台主导航');
     const brand=document.createElement('b');brand.className='wb-brand';brand.textContent='拜耳项目工作台';
     const links=document.createElement('div');links.className='wb-links';
-    for(const [href,label] of [['/index.html#daily','日报工作台'],['/client.html','客户制报'],['/index.html#minutes','会议纪要'],['/acceptance.html','功能验收'],['/product-acceptance.html','产品方案'],['https://map.ebcone.net/s/wp/e9ev3mDEyeCu','产品图谱'],['/key-information.html','关键信息登记']]){
+    for(const [href,label] of [['/index.html#daily','日报工作台'],['/client.html','客户汇报'],['/index.html#minutes','会议纪要'],['/acceptance.html','功能验收'],['/product-acceptance.html','产品方案'],['https://map.ebcone.net/s/wp/e9ev3mDEyeCu','产品图谱'],['/key-information.html','关键信息登记']]){
       const a=document.createElement('a');a.href=href;a.textContent=label;if(href.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer';}links.appendChild(a);
     }
     function highlight(){for(const a of links.children){const u=new URL(a.href);const page=location.pathname==='/'?'/index.html':location.pathname;const selected=u.origin===location.origin&&u.pathname===page&&(!u.hash||(u.hash==='#minutes'?location.hash.startsWith('#minutes'):!location.hash.startsWith('#minutes')));if(selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}}
