@@ -73,5 +73,30 @@
   window.addEventListener('beforeunload',event=>{if(queue.pending()){event.preventDefault();event.returnValue='';}});
   window.addEventListener('online',()=>{if(queue.pending())queue.flush().catch(()=>{});});
   document.addEventListener('DOMContentLoaded',()=>{if(recovered.length){const box=document.createElement('div');box.style.cssText='padding:12px;background:#fff2d9;color:#714c17';const text=document.createElement('span');text.textContent='发现本浏览器未保存的内容；不会自动覆盖当前服务器数据。';const select=document.createElement('select');select.setAttribute('aria-label','选择未保存草稿');recovered.forEach((draft,i)=>{const option=document.createElement('option');option.value=i;option.textContent=(i+1)+' · '+draft.at;select.append(option);});select.value=String(recovered.length-1);const button=document.createElement('button');button.textContent='查看此前未保存内容';button.onclick=()=>showDraft(recovered[Number(select.value)]);box.append(text,select,button);document.body.prepend(box);}});
-  document.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#12334b;color:white;font:13px system-ui';bar.innerHTML='<b>在线工作台</b><a href="/index.html#daily" style="color:white">日报与会议纪要</a><a href="/client.html" style="color:white">客户周报与问题记录</a><a href="/acceptance.html" style="color:white">功能验收</a><a href="/product-acceptance.html" style="color:white">产品方案</a><a href="https://map.ebcone.net/s/wp/e9ev3mDEyeCu" target="_blank" rel="noopener noreferrer" style="color:white">产品图谱</a><a href="/key-information.html" style="color:white">关键信息登记</a><span style="margin-left:auto">已登录 · 内容在线保存</span><button id="onlineLogout" style="font:inherit;padding:4px 10px;border:1px solid #527084;background:transparent;color:white;border-radius:5px;cursor:pointer">退出</button>';document.body.prepend(bar);bar.querySelector('button').onclick=async()=>{try{await queue.flush();}catch(err){return;}const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:'{}'});if(r.ok)location.replace('/login');};});
+  document.addEventListener('DOMContentLoaded',()=>{
+    if(document.getElementById('workbenchNavigation'))return;
+    const style=document.createElement('style');style.textContent=`
+#workbenchNavigation{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 24px;margin:0;background:#12334b;color:#fff;border:0;box-sizing:border-box;font:13px/1.6 system-ui;box-shadow:none}
+#workbenchNavigation .wb-brand{margin-right:12px;color:#fff;font-weight:700;white-space:nowrap}
+#workbenchNavigation .wb-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#workbenchNavigation a{display:inline-flex;align-items:center;white-space:nowrap;padding:7px 10px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#fff;text-decoration:none;font:inherit}
+#workbenchNavigation a:hover,#workbenchNavigation a[aria-current="page"]{background:#2c526b;border-color:#54738a}
+#workbenchNavigation a:focus-visible,#workbenchNavigation button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#workbenchNavigation .wb-account{margin-left:auto;display:flex;align-items:center;gap:12px;white-space:nowrap;color:#e4edf3}
+#workbenchNavigation button{font:inherit;padding:5px 10px;margin:0;border:1px solid #7690a2;background:transparent;color:#fff;border-radius:5px;cursor:pointer}
+@media(max-width:700px){#workbenchNavigation{padding:10px 12px;gap:8px}#workbenchNavigation .wb-links{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}#workbenchNavigation .wb-brand{margin-right:0}#workbenchNavigation .wb-account span{font-size:11px}}
+`;document.head.appendChild(style);
+    const bar=document.createElement('nav');bar.id='workbenchNavigation';bar.setAttribute('aria-label','工作台主导航');
+    const brand=document.createElement('b');brand.className='wb-brand';brand.textContent='拜耳项目工作台';
+    const links=document.createElement('div');links.className='wb-links';
+    for(const [href,label] of [['/index.html#daily','日报工作台'],['/client.html','客户制报'],['/index.html#minutes','会议纪要'],['/acceptance.html','功能验收'],['/product-acceptance.html','产品方案'],['https://map.ebcone.net/s/wp/e9ev3mDEyeCu','产品图谱'],['/key-information.html','关键信息登记']]){
+      const a=document.createElement('a');a.href=href;a.textContent=label;if(href.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer';}links.appendChild(a);
+    }
+    function highlight(){for(const a of links.children){const u=new URL(a.href);const page=location.pathname==='/'?'/index.html':location.pathname;const selected=u.origin===location.origin&&u.pathname===page&&(!u.hash||(u.hash==='#minutes'?location.hash.startsWith('#minutes'):!location.hash.startsWith('#minutes')));if(selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}}
+    highlight();window.addEventListener('hashchange',highlight);
+    const account=document.createElement('div');account.className='wb-account';const status=document.createElement('span');status.textContent='已登录 · 内容在线保存';
+    const logout=document.createElement('button');logout.id='onlineLogout';logout.type='button';logout.textContent='退出';
+    logout.onclick=async()=>{try{await queue.flush();}catch(err){return;}const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:'{}'});if(r.ok)location.replace('/login');};
+    account.append(status,logout);bar.append(brand,links,account);document.body.prepend(bar);
+  });
 })();
