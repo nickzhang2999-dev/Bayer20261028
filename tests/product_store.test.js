@@ -3,8 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('public/product-online.js','utf8');
-function fixture(){
+function fixture(initialItems){
   let revision=1,value={modules:[{id:'legacy'}],catalogs:{v2:{items:[{id:'feature',owner:'existing'}]}}},fail=false,conflict=false;
+  if(initialItems)value.productAcceptance={items:initialItems,metadata:'retained'};
   const reply=(status,data)=>({ok:status<400,status,json:async()=>structuredClone(data)});
   const fetch=async(path,options={})=>{
     assert.equal(path,'/api/state');
@@ -16,7 +17,7 @@ function fixture(){
     if(body.revision!==revision)return reply(409,{error:'conflict'});
     value=body.value;revision++;return reply(200,{revision});
   };
-  const tab=()=>{const ctx=vm.createContext({window:{},fetch,structuredClone});vm.runInContext(source,ctx);return ctx.window.ProductPersistence;};
+  const tab=()=>{const ctx=vm.createContext({window:{},fetch,structuredClone});vm.runInContext(fs.readFileSync('public/product-fields.js','utf8'),ctx);vm.runInContext(source,ctx);return ctx.window.ProductPersistence;};
   return {tab,snapshot:()=>structuredClone(value),offline:()=>{fail=true;},conflict:()=>{conflict=true;}};
 }
 const record=(id,name=id)=>({id,name,activity:'activity',status:'新增需求',link:'',updatedAt:'2026-11-02T00:00:00Z'});
@@ -47,4 +48,24 @@ test('product manager persists and stale assignments cannot overwrite a newer ow
  await assert.rejects(b.save('p1',{...original,productManager:'经理乙'},original),/其他页面修改/);
  assert.equal(f.snapshot().productAcceptance.items[0].productManager,'经理甲');
  assert.deepEqual(f.snapshot().modules,[{id:'legacy'}]);
+});
+
+test('numbering backfills legacy plans without altering content and never reuses trash numbers',()=>{
+ const {numbered}=require('../public/product-fields.js');const old={id:'old',name:'原方案',productManager:'甲',unknown:'保留'};
+ const migrated=numbered({items:[{id:'deleted',planNo:'FA-0007',deletedAt:'now'},old]});
+ assert.deepEqual(migrated.items[1],{...old,planNo:'FA-0008'});
+ const next=numbered({...migrated,items:[{id:'new'},...migrated.items]});assert.equal(next.items[0].planNo,'FA-0009');assert.equal(next.items[2].planNo,'FA-0008');
+});
+test('confirmation edits persist and stale tabs cannot overwrite confirmations',async()=>{
+ const f=fixture(),a=f.tab();await a.ready;await a.save('p1',record('p1'),undefined);const old=f.snapshot().productAcceptance.items[0];
+ const b=f.tab();await b.ready;await a.save('p1',{...old,meetingConfirmed:'是',proposalSubmitted:'是',emailConfirmed:'否'},old);
+ await assert.rejects(b.save('p1',{...old,name:'过期'},old),/其他页面修改/);
+ const saved=f.snapshot().productAcceptance.items[0];assert.equal(saved.meetingConfirmed,'是');assert.equal(saved.planNo,old.planNo);
+});
+
+test('parallel legacy numbering preserves all original fields and collection metadata',async()=>{
+ const originals=[{...record('a'),unknown:'original'},record('b')];const f=fixture(originals),a=f.tab(),b=f.tab();await Promise.all([a.ready,b.ready]);
+ const data=f.snapshot();assert.equal(data.productAcceptance.metadata,'retained');const rows=data.productAcceptance.items;
+ assert.equal(new Set(rows.map(i=>i.planNo)).size,2);
+ for(const old of originals){const saved={...rows.find(r=>r.id===old.id)};delete saved.planNo;assert.deepEqual(saved,old);}
 });
