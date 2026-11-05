@@ -262,7 +262,7 @@
 <script defer src="minutes-workspace.js?v=20261029-management"></script>
 <script defer src="workbench-history.js?v=20261029-reports"></script>
 <script defer src="backup-tools.js?v=20261029-backup"></script>
-</head>
+<script src="month-axis.js"></script><script src="product-fields.js"></script><script src="project-store.js"></script><script defer src="product-acceptance.js"></script><script defer src="project-tabs.js"></script><script defer src="project-composite.js"></script><script defer src="project-development.js"></script><link rel="stylesheet" href="product-acceptance.css"><link rel="stylesheet" href="project-progress.css"><link rel="stylesheet" href="month-demo.css"><script defer src="month-demo-layout.js"></script><link rel="stylesheet" href="project-review.css"></head>
 <body>
 <style>
 .workbench-nav{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px max(20px,calc((100vw - 1320px)/2));background:#fff;border-bottom:1px solid #dce5ec;font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -299,7 +299,7 @@
     <div class="grid">
       <div>
         <div class="card">
-          <h2><span class="num">1</span>当期节点（自动带出，点右侧取用）<span class="tag-right">来源：后台任务基线</span></h2>
+          <h2><span class="num">1</span>当期节点（自动带出，点右侧取用）<span class="tag-right">来源：项目进度 · 开发任务</span></h2>
           <div class="ms-list" id="msList"></div>
         </div>
 
@@ -375,21 +375,9 @@
         </div>
 
         <div class="card">
-          <h2><span class="num">5</span>节点甘特<span class="tag-right" id="ganttRange">—</span></h2>
-          <div class="gbar">
-            <button class="mini" id="ganttEditBtn" style="margin-left:0">编辑甘特</button>
-            <button class="mini" id="ganttSaveBtn" style="display:none;background:#1B7A55;border-color:#1B7A55;color:#fff">保存</button>
-            <button class="mini" id="ganttCancelBtn" style="display:none">取消</button>
-            <button class="mini" id="ganttAddBtn" style="display:none">+ 新增任务</button>
-            <span class="ghint" id="ganttHint">点「编辑甘特」可直接改日期、改名、改状态、删任务</span>
-          </div>
+          <h2><span class="num">5</span>项目进度<span class="tag-right" id="ganttRange">方案进度 / 开发进度</span></h2>
           <div class="gantt" id="gantt"></div>
-          <div class="legend">
-            <span><i style="background:#0B4A6F"></i>计划上线</span>
-            <span><i style="background:#B9C6CF"></i>已上线</span>
-            <span><i style="background:#C87A2E"></i>未开始/有风险</span>
-            <span><i style="background:#FBF3E4"></i>今天</span>
-          </div>
+
         </div>
 
         <div class="card">
@@ -598,7 +586,7 @@
     </div>
   </section>
 
-  <footer>数据保存在本机浏览器（localStorage）· 基线变更请到「后台设置」修改</footer>
+  <footer>数据保存在本机浏览器（localStorage）· 开发排期请到「项目进度 → 开发进度」维护；旧任务基线仅保留</footer>
 </div>
 
 <script>
@@ -1008,22 +996,7 @@ async function pullCloud(first){
 const PLAN_ST_CLASS = { '排期暂缓':'hold', '待排期':'wait', '需求待确认':'todo', '待会议确认':'meet', '开发中':'dev' };
 const PLAN_ST_DOT = { '排期暂缓':'#A8321F', '待排期':'#9AA5B4', '需求待确认':'#C08A2E', '待会议确认':'#0B4A6F', '开发中':'#1B7A55' };
 
-async function pullClientPlan(manual){
-  if(!CLOUD.client) return;
-  try{
-    const { data, error } = await CLOUD.client.database
-      .from('client_reports').select('week, doc, updated_at').order('week',{ascending:false}).limit(1);
-    if(error) throw error;
-    const row = data && data[0];
-    CLOUD.crDoc  = (row && row.doc && typeof row.doc === 'object') ? row.doc : null;
-    CLOUD.crWeek = row ? row.week : null;
-    CLOUD.crAt   = row ? row.updated_at : null;
-    renderClientPlan();
-    if(manual) toast('已刷新 11 月安排');
-  }catch(e){
-    renderClientPlan('客户版数据读取失败：' + ((e && e.message) ? String(e.message).slice(0,60) : '网络异常'));
-  }
-}
+async function pullClientPlan(){return;}
 
 function renderClientPlan(errMsg){
   const body = document.getElementById('planBody');
@@ -1215,17 +1188,18 @@ function statusText(s){
   return s === '已上线' ? '已上线' : s;
 }
 function isDone(t){ return /已上线|已完备|done/.test(t.s || ''); }
-function isRisky(t){ return /未开始|未定稿|暂停|延迟|未确认|待定|暂未排期/.test(t.s || ''); }
+function isRisky(t){ return /未开始|未定稿|暂停|延期|延迟|未确认|待定|待排期|暂未排期/.test(t.s || ''); }
 
+function activeDevelopmentBaseline(){return window.ProjectDevelopment?ProjectDevelopment.baseline():[];}
 function renderMilestones(){
   const cur = parseD(state.date);
   const list = [];
   for(let i=-1;i<=4;i++){
     const d = addDays(cur, i);
-    state.baseline.filter(t=> t.d === fmt(d)).forEach(t=> list.push({d, gap:i, t}));
+    activeDevelopmentBaseline().filter(t=> t.d === fmt(d)).forEach(t=> list.push({d, gap:i, t}));
   }
   const box = $('#msList');
-  if(!list.length){ box.innerHTML = '<div class="empty-note">当期无排期节点。可在「后台设置」维护任务基线。</div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="empty-note">当期无开发排期。请在「项目进度 → 开发进度」中维护。</div>'; return; }
   box.innerHTML = list.map(x=>{
     const label = x.gap===0 ? '今天' : (x.gap<0 ? '已过' : (x.gap===1?'明天':(x.gap===2?'后天':(x.d.getMonth()+1)+'/'+x.d.getDate())));
     const done = isDone(x.t);
@@ -1309,19 +1283,19 @@ function gen(){
   items.forEach(it=> (by[it.tag] || by.开发).push(it.text));
 
   const cur = parseD(state.date);
-  const todayMs = state.baseline.filter(t=> t.d === fmt(cur) && !isDone(t));
+  const todayMs = activeDevelopmentBaseline().filter(t=> t.d === fmt(cur) && !isDone(t));
   const joined = items.map(i=>i.text).join('');
   const missing = todayMs.filter(t=> joined.indexOf(t.n) === -1);
 
   const upcoming = [];
   for(let i=1;i<=3;i++){
     const d = addDays(cur,i);
-    const ts = state.baseline.filter(t=> t.d === fmt(d) && !isDone(t));
+    const ts = activeDevelopmentBaseline().filter(t=> t.d === fmt(d) && !isDone(t));
     if(ts.length) upcoming.push({ label:(d.getMonth()+1)+'/'+d.getDate(), names:ts.map(t=>t.n) });
   }
 
-  const doing = state.baseline.filter(t=> /开发中/.test(t.s||'')).length;
-  const blocked = state.baseline.filter(t=> isRisky(t)).length;
+  const doing = activeDevelopmentBaseline().filter(t=> /开发中/.test(t.s||'')).length;
+  const blocked = activeDevelopmentBaseline().filter(t=> isRisky(t)).length;
   const headline = (state.headline||'').trim()
     || ('今日上线 '+todayMs.length+' 项 · 在研 '+doing+' 项 · Bug '+by.bug.length+' 条 · 阻塞 '+blocked+' 条');
 
@@ -1487,159 +1461,8 @@ $('#markSent').onclick = ()=>{
 };
 
 /* 甘特（支持在线编辑） */
-const GSTATUS = ['待排期','方案中','开发中','联调中','待上线','已上线','暂停','延迟','已完备','已取消'];
-let GE = { on:false, draft:null, days:null };
+function renderGantt(){if(window.ProjectDevelopment)ProjectDevelopment.render('daily');}
 
-function calcGanttDays(){
-  const dated = state.baseline.filter(t=>t.d).map(t=>t.d).sort();
-  let days = [];
-  if(dated.length){
-    const a = parseD(dated[0]), b = parseD(dated[dated.length-1]);
-    let cur = new Date(a);
-    while(cur <= b && days.length < 31){ days.push(new Date(cur)); cur = addDays(cur,1); }
-  }else{
-    const cur = parseD(state.date);
-    for(let i=-3;i<=7;i++) days.push(addDays(cur,i));
-  }
-  if(!days.length) days = [parseD(state.date)];
-  return days;
-}
-function statusOptions(cur){
-  const list = GSTATUS.slice();
-  if(cur && list.indexOf(cur) < 0) list.unshift(cur);
-  return list.map(s=> '<option'+(s===cur?' selected':'')+'>'+s+'</option>').join('');
-}
-
-function renderGantt(){
-  const days = GE.on ? GE.days : calcGanttDays();
-  const first = days[0], last = days[days.length-1];
-  $('#ganttRange').textContent = (first.getMonth()+1)+'/'+first.getDate()+' – '+(last.getMonth()+1)+'/'+last.getDate()+'（'+days.length+' 天）';
-
-  const list = GE.on ? GE.draft : state.baseline;
-  const todayKey = fmt(new Date());
-  const cols = GE.on ? '186px repeat('+days.length+', 1fr) 26px' : '150px repeat('+days.length+', 1fr)';
-
-  let rows = list.map((t,i)=> ({t, i}));
-  if(GE.on){
-    rows.sort((a,b)=>{
-      const x = a.t.d || '9999-99-99', y = b.t.d || '9999-99-99';
-      return x < y ? -1 : (x > y ? 1 : 0);
-    });
-  }else{
-    rows = rows.filter(r=> r.t.d && days.some(d=> fmt(d) === r.t.d))
-      .sort((a,b)=> a.t.d < b.t.d ? -1 : 1);
-  }
-
-  let html = '<div class="gtable">';
-  html += '<div class="grow head" style="grid-template-columns:'+cols+'">';
-  html += '<div class="gname" style="font-size:10px;color:#8496A4">'+(GE.on?'任务 / 状态':'任务 / 日期')+'</div>';
-  days.forEach(d=>{
-    const isT = fmt(d) === todayKey;
-    html += '<div class="gcell head-cell'+(isT?' hot':'')+'" style="'+(isT?'background:#FBF3E4;border-radius:4px 4px 0 0':'')+'">'+d.getDate()+'</div>';
-  });
-  if(GE.on) html += '<div class="gcell head-cell"></div>';
-  html += '</div>';
-
-  if(!rows.length){
-    html += '<div class="empty-note">'+(GE.on?'还没有任务，点「+ 新增任务」开始。':'该区间没有排期任务。')+'</div>';
-  }
-
-  rows.forEach(r=>{
-    const t = r.t, i = r.i, done = isDone(t), risky = isRisky(t);
-    html += '<div class="grow'+(GE.on?' edit':'')+'" style="grid-template-columns:'+cols+'">';
-    if(GE.on){
-      html += '<div class="gname-edit">'
-        + '<input data-nm="'+i+'" value="'+esc(t.n)+'" title="改任务名">'
-        + '<select data-st="'+i+'" title="改状态">'+statusOptions(t.s)+'</select>'
-        + '</div>';
-    }else{
-      html += '<div class="gname" title="'+esc(t.n)+'">'+esc(t.n)+'</div>';
-    }
-    days.forEach(d=>{
-      const key = fmt(d);
-      const isT = key === t.d;
-      const isToday = key === todayKey;
-      if(GE.on){
-        html += '<div class="gcell pick'+(isT?' armed':'')+(isToday?' today':'')+'" data-i="'+i+'" data-day="'+key+'" title="点一下设为上线日，再点取消">'
-          + (isT ? '<span class="gmile'+(done?' done':'')+'">'+d.getDate()+'</span>' : '')
-          + '</div>';
-      }else{
-        html += '<div class="gcell'+(isToday?' today':'')+'">';
-        if(isT){
-          const cls = done ? 'gmile done' : (risky ? 'gmile warn' : 'gmile');
-          html += '<span class="'+cls+'">'+(done?'上线':(d.getMonth()+1)+'/'+d.getDate())+'</span>';
-        }
-        html += '</div>';
-      }
-    });
-    if(GE.on) html += '<button class="gdel" data-del="'+i+'" title="删除该任务">×</button>';
-    html += '</div>';
-  });
-  html += '</div>';
-  $('#gantt').innerHTML = html;
-
-  if(GE.on){
-    $$('#gantt [data-nm]').forEach(inp=>{
-      inp.oninput = ()=>{ GE.draft[+inp.dataset.nm].n = inp.value; };
-    });
-    $$('#gantt [data-st]').forEach(sel=>{
-      sel.onchange = ()=>{
-        const i = +sel.dataset.st;
-        GE.draft[i].s = sel.value;
-        renderGantt();
-      };
-    });
-    $$('#gantt .gcell.pick').forEach(c=>{
-      c.onclick = ()=>{
-        const i = +c.dataset.i, day = c.dataset.day;
-        GE.draft[i].d = (GE.draft[i].d === day) ? null : day;
-        renderGantt();
-      };
-    });
-    $$('#gantt [data-del]').forEach(b=>{
-      b.onclick = ()=>{
-        const i = +b.dataset.del;
-        if(!window.confirm('删除任务「'+GE.draft[i].n+'」？')) return;
-        GE.draft.splice(i,1);
-        renderGantt();
-      };
-    });
-  }
-}
-
-function ganttMode(on){
-  GE.on = on;
-  if(on){
-    GE.draft = JSON.parse(JSON.stringify(state.baseline));
-    GE.days = calcGanttDays();
-    $('#ganttEditBtn').style.display = 'none';
-    ['ganttSaveBtn','ganttCancelBtn','ganttAddBtn'].forEach(id=> document.getElementById(id).style.display = '');
-    $('#ganttHint').innerHTML = '编辑中：点 <b>格子</b> 设上线日（再点取消）· 改名称/状态下拉 · × 删除';
-  }else{
-    GE.draft = null; GE.days = null;
-    $('#ganttEditBtn').style.display = '';
-    ['ganttSaveBtn','ganttCancelBtn','ganttAddBtn'].forEach(id=> document.getElementById(id).style.display = 'none');
-    $('#ganttHint').textContent = '点「编辑甘特」可直接改日期、改名、改状态、删任务';
-  }
-  renderGantt();
-}
-
-$('#ganttEditBtn').onclick = ()=> ganttMode(true);
-$('#ganttCancelBtn').onclick = ()=>{ ganttMode(false); toast('已取消，未做修改'); };
-$('#ganttSaveBtn').onclick = ()=>{
-  state.baseline = GE.draft;
-  ganttMode(false);
-  save();
-  renderMilestones(); renderWeek(); renderAdmin();
-  toast('甘特已保存，节点与周报同步更新');
-};
-$('#ganttAddBtn').onclick = ()=>{
-  GE.draft.push({n:'新任务', line:'活动', d:null, s:'待排期'});
-  renderGantt();
-  const box = $('#gantt'); box.scrollTop = box.scrollHeight;
-};
-
-/* 历史 */
 function renderHist(){
   const keys = Object.keys(Object.assign({}, state.texts, state.archives))
     .filter(k=> (state.texts[k] && state.texts[k].trim()) || state.archives[k])
@@ -1753,9 +1576,9 @@ function renderActs(){
       + '<td><select data-f="status" class="'+sc+'">'+ACT_STATUS.map(s=>'<option'+(a.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></td>'
       + '<td><input data-f="prod" value="'+esc(a.prod)+'" placeholder="如：靓可丰 / 稳腾"></td>'
       + '<td><input data-f="start" value="'+esc(a.start)+'" placeholder="2026-10-30"></td>'
-      + '<td><input data-f="note" value="'+esc(a.note)+'" placeholder="内部备注（不对外）"></td>'
+      + '<td><textarea class="act-note" data-f="note" aria-label="内部备注" placeholder="内部备注（不对外）">'+esc(a.note)+'</textarea></td>'
       + '<td style="text-align:center"><input type="checkbox" data-f="clientShow"'+(a.clientShow?' checked':'')+' title="勾选后出现在客户版"></td>'
-      + '<td><input data-f="pubNote" value="'+esc(a.pubNote||'')+'" placeholder="给客户看的备注，留空则不显示"></td>'
+      + '<td><textarea class="act-note" data-f="pubNote" aria-label="对外备注" placeholder="给客户看的备注，留空则不显示">'+esc(a.pubNote||'')+'</textarea></td>'
       + '<td><button class="actdel" data-del="'+i+'" title="删除该行">×</button></td>'
       + '</tr>';
   }).join('');
@@ -1766,8 +1589,9 @@ function renderActs(){
       state.activities.splice(i,1); save(); renderActs();
     };
   });
-  renderActSum();
+  renderActSum();requestAnimationFrame(resizeActivityNotes);
 }
+function resizeActivityNotes(){document.querySelectorAll('#actBody textarea').forEach(el=>{el.style.height='auto';el.style.height=Math.max(84,el.scrollHeight)+'px';});}
 function renderActSum(){
   const box = $('#actSum');
   if(!box) return;
@@ -1789,6 +1613,7 @@ function actField(e){
   if(!tr) return;
   const i = +tr.dataset.i;
   state.activities[i][f] = (el.type === 'checkbox') ? el.checked : el.value;
+  if(el.tagName==='TEXTAREA')resizeActivityNotes();
   save();
   if(f === 'status'){
     el.className = ACT_ST_CLASS[el.value] || '';
@@ -1855,7 +1680,7 @@ function computeWeek(){
   perDay.forEach(p=> p.items.forEach(it=> all.push(Object.assign({date:p.key}, it))));
   const by = {活动:[], 开发:[], bug:[], 问题:[], 商务:[]};
   all.forEach(it=> { if(by[it.tag]) by[it.tag].push(it); });
-  const nodes = state.baseline.filter(t=> t.d && days.some(d=> fmt(d) === t.d));
+  const nodes = activeDevelopmentBaseline().filter(t=> t.d && days.some(d=> fmt(d) === t.d));
   return { days, perDay, all, by, counts, nodes };
 }
 
@@ -1988,7 +1813,7 @@ function buildWeekText(w){
     show.forEach(it=> L.push('· '+(it.date.slice(5).replace('-','/'))+' '+it.text));
     if(s.arr.length > 8) L.push('· 另有 '+(s.arr.length-8)+' 条同类事项');
   });
-  const next = state.baseline
+  const next = activeDevelopmentBaseline()
     .filter(t=> t.d && !isDone(t) && parseD(t.d) > b && parseD(t.d) <= addDays(b,10))
     .sort((x,y)=> x.d < y.d ? -1 : 1).slice(0,6);
   if(next.length){
@@ -1999,7 +1824,7 @@ function buildWeekText(w){
       L.push('· '+(d.getMonth()+1)+'/'+d.getDate()+' '+t.n+'（'+statusText(t.s)+'）');
     });
   }
-  const risk = state.baseline.filter(t=> isRisky(t)).slice(0,5);
+  const risk = activeDevelopmentBaseline().filter(t=> isRisky(t)).slice(0,5);
   if(risk.length){
     L.push('');
     L.push(CN[idx++]+'、风险提示');

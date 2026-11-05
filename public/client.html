@@ -85,7 +85,7 @@ body.unlock #asofText,body.unlock #periodText{display:none}
 </style>
 <script src="restore-data.js"></script>
 <link rel="stylesheet" href="tickets.css?v=2">
-</head>
+<script src="month-axis.js"></script><script src="product-fields.js"></script><script src="project-store.js"></script><script defer src="product-acceptance.js"></script><script defer src="project-tabs.js"></script><script defer src="project-composite.js"></script><script defer src="project-development.js"></script><link rel="stylesheet" href="product-acceptance.css"><link rel="stylesheet" href="project-progress.css"><link rel="stylesheet" href="month-demo.css"><script defer src="month-demo-layout.js"></script><link rel="stylesheet" href="project-review.css"></head>
 <body>
 <style>
 .workbench-nav{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px max(20px,calc((100vw - 1320px)/2));background:#fff;border-bottom:1px solid #dce5ec;font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -98,7 +98,7 @@ body.unlock #asofText,body.unlock #periodText{display:none}
   <header>
     <div class="eyebrow">BAYER PROJECT · WEEKLY REPORT</div>
     <h1 id="rptTitle">拜耳项目进度汇报</h1>
-    <p id="rptSub">活动进展 · 已上线功能 · 开发节点 · 11 月安排 · 问题记录</p>
+    <p id="rptSub">活动进展 · 已上线功能 · 开发节点 · 问题记录</p>
     <div class="meta">
       <span>报告周期：<b id="periodText">—</b><input id="periodInput"></span>
       <span>信息截至：<b id="asofText">—</b><input id="asofInput"></span>
@@ -140,21 +140,7 @@ body.unlock #asofText,body.unlock #periodText{display:none}
     </div>
   </section>
 
-  <section id="s2">
-    <div class="section-title"><span>02</span><h2>开发进度甘特图</h2></div>
-    <p class="intro">以下日期为当前计划口径，实际发布需结合开发、测试和前置条件确认。</p>
-    <div class="gantt-top"><span id="ganttRange">—</span><span>浅蓝列：今天</span></div>
-    <div class="tablewrap"><table class="gantt-grid" id="ganttTable"></table></div>
-    <div class="gantt-legend">
-      <span><i class="legend plan"></i>开发推进中</span>
-      <span><i class="legend risk"></i>延期 / 待复核</span>
-      <span><i class="legend hold"></i>暂缓 / 待排期</span>
-    </div>
-    <div class="note gantt-note">
-      仅标出计划上线节点，不推定任务持续时间；未定日期的事项不绘制节点。
-      对外日期与状态口径由项目组维护，与内部排期可能存在差异，以本页为准。
-    </div>
-  </section>
+  <section id="s2"><div class="section-title"><span>02</span><h2>项目进度</h2></div><p class="intro">与“项目进度”共用完整的方案进度和开发进度，可在下方切换、查询和维护；左侧窗口固定。</p><div id="clientDevelopmentMount">正在连接开发进度…</div></section>
 
   <section id="s3">
     <div class="section-title"><span>03</span><h2>已上线功能</h2></div>
@@ -172,25 +158,16 @@ body.unlock #asofText,body.unlock #periodText{display:none}
     </div>
   </section>
 
-  <section id="s4">
-    <div class="section-title"><span>04</span><h2>11 月安排</h2></div>
-    <div class="editbtns"><button class="addbtn" data-add="next">+ 新增一行</button></div>
-    <div class="tablewrap">
-      <table class="next-grid">
-        <thead><tr><th>事项</th><th>状态</th><th>说明 / 备注</th></tr></thead>
-        <tbody id="nextBody"></tbody>
-      </table>
-    </div>
-  </section>
+
 
   <section id="s5">
-    <div class="section-title"><span>05</span><h2>正在进行中的问题汇总及记录查询</h2></div>
+    <div class="section-title"><span>04</span><h2>正在进行中的问题汇总及记录查询</h2></div>
     <p class="intro">统一记录需求、问题和 Bug，跟踪从创建、处理到结束的全过程。已结束的记录可在历史问题中查询，不受周报周期限制。</p>
     <div id="ticketBoard"></div>
   </section>
 
   <section id="s6">
-    <div class="section-title"><span>06</span><h2>商务</h2></div>
+    <div class="section-title"><span>05</span><h2>商务</h2></div>
     <p class="intro">合同、对接人与合作范围相关进展。</p>
     <div class="editbtns"><button class="addbtn" data-add="biz">+ 新增一行</button></div>
     <div class="tablewrap">
@@ -202,7 +179,7 @@ body.unlock #asofText,body.unlock #periodText{display:none}
   </section>
 
   <section id="s7">
-    <div class="section-title"><span>07</span><h2>人员组织安排</h2></div>
+    <div class="section-title"><span>06</span><h2>人员组织安排</h2></div>
     <p class="intro">双方项目对接人与各自负责的项目、内容板块；人员调整时同步更新本页。</p>
     <div class="editbtns"><button class="addbtn" data-add="teamBayer">+ 拜耳方新增成员</button><button class="addbtn" data-add="teamMiduo">+ 米多方新增成员</button></div>
     <div class="team-grid">
@@ -511,7 +488,7 @@ function render(){
   if(unlocked) sum.setAttribute('contenteditable','true'); else sum.removeAttribute('contenteditable');
   $('#genTime').textContent = saved && saved.updated_at ? saved.updated_at.replace('T',' ').slice(0,16) : '—';
 
-  renderActs(); renderGantt(); renderLive(); renderNext(); renderIssues(); renderBiz(); renderTeam();
+  renderActs(); renderGantt(); renderLive(); renderIssues(); renderBiz(); renderTeam();
 }
 
 function renderActs(){
@@ -535,52 +512,14 @@ function syncTimeText(){
 }
 
 function ganttStatus(t){
-  const raw = (t.clientStatus || t.s || '').trim();
+  const raw = (t.st || t.s || '').trim();
+  if(/已上线|已完备/.test(raw))return 'done';
   if(/延期|未开始|暂停|待复核|停止/.test(raw)) return 'risk';
   if(/暂缓|待定|待排期|方案/.test(raw)) return 'hold';
   return 'plan';
 }
-function renderGantt(){
-  const list = (PROJ.baseline||[]).filter(t=> t.clientShow)
-    .map(t=>({ n:t.n, date:(t.clientDate&&/^\d{4}-\d{2}-\d{2}$/.test(t.clientDate))?t.clientDate:(t.d||''), st:(t.clientStatus||t.s||'') }))
-    .sort((a,b)=> (a.date||'9999') < (b.date||'9999') ? -1 : 1);
-  const dated = list.filter(t=>t.date).map(t=>t.date).sort();
-  const tb = $('#ganttTable');
-  if(!list.length){
-    $('#ganttRange').textContent = '—';
-    tb.innerHTML = '<tr><td class="placeholder" style="padding:20px">项目组暂未发布对外开发节点。</td></tr>';
-    return;
-  }
-  let days = [];
-  if(dated.length){
-    let cur = parseD(dated[0]); const end = parseD(dated[dated.length-1]);
-    while(cur <= end && days.length < 21){ days.push(new Date(cur)); cur = new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+1); }
-  }
-  const todayKey = fmtD(new Date());
-  let h = '<thead><tr><th class="task-col">任务 / 日期</th>';
-  days.forEach(d=>{
-    const k=fmtD(d), wk=d.getDay();
-    h += '<th class="day'+(wk===0||wk===6?' weekend':'')+(k===todayKey?' today':'')+'">'+d.getDate()+'<small>'+WEEKCN[wk]+'</small></th>';
-  });
-  h += '<th class="status-col">当前状态</th></tr></thead><tbody>';
-  list.forEach(t=>{
-    h += '<tr><td class="task-col">'+esc(t.n)+'</td>';
-    days.forEach(d=>{
-      const k=fmtD(d), wk=d.getDay();
-      h += '<td class="'+(wk===0||wk===6?'weekend':'')+(k===todayKey?' today':'')+'">';
-      if(t.date===k){
-        const cls = ganttStatus(t);
-        h += '<span class="milestone '+cls+'">'+(d.getMonth()+1)+'/'+d.getDate()+'</span>';
-      }
-      h += '</td>';
-    });
-    h += '<td class="status-col"><span class="state '+ganttStatus(t)+'">'+(esc(t.st)||'<span class="placeholder">待更新</span>')+'</span></td></tr>';
-  });
-  h += '</tbody>';
-  tb.innerHTML = h;
-  const a=days[0], b=days[days.length-1];
-  $('#ganttRange').textContent = a.getFullYear()+'.'+pad(a.getMonth()+1)+'.'+pad(a.getDate())+' — '+b.getFullYear()+'.'+pad(b.getMonth()+1)+'.'+pad(b.getDate());
-}
+function shiftClientMonth(delta){const input=$('#clientGanttMonth');input.value=delta===0?MonthAxis.current():MonthAxis.shift(input.value,delta);renderGantt();}
+function renderGantt(){if(window.ProjectDevelopment)ProjectDevelopment.render('client');}
 
 function renderIssues(){ TicketBoard.render(WEEKS, unlocked); }
 function renderBiz(){
@@ -648,7 +587,7 @@ function bindTable(tbodyId, listName){
     if(W[listName][i]) W[listName][i][f] = e.target.value;
   });
 }
-['bizBody:biz','nextBody:next'].forEach(pair=>{
+['bizBody:biz'].forEach(pair=>{
   const [id, name] = pair.split(':');
   bindTable(id, name);
 });
