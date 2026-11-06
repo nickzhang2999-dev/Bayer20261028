@@ -19,3 +19,5 @@ body:has(#view-daily)>.wrap{width:100%;max-width:none;padding-left:clamp(12px,2v
 .month-tools label:has([data-dev-month]){display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;white-space:nowrap;font-size:13px;flex:0 0 auto}
 .month-tools [data-dev-month]{box-sizing:border-box;width:165px;min-width:165px;height:36px;font-size:13px}.month-tools [data-dev=now]{height:36px;margin:0}
 .month-tools>span{font-size:12px}.month-tools>small{font-size:11px;color:#7d91a1}
+
+.product-table th:nth-child(8),.product-table th:nth-child(9){width:88px;text-align:center}.product-table th:nth-child(10){width:135px}.product-table th:nth-child(11){width:140px}.product-table td:nth-child(10){font-size:13px}

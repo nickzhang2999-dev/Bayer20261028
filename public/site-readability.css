@@ -16,16 +16,16 @@ body.ui-readable table td textarea{text-align:left}
 body.ui-readable .filters{gap:8px;flex-wrap:wrap}
 body.ui-readable .filters input,body.ui-readable .filters select{font-size:14px;min-height:36px}
 /* Scheme columns are compact while the two frozen columns retain their offsets. */
-body.ui-readable .product-table{min-width:1430px}
+body.ui-readable .product-table{min-width:1340px}
 body.ui-readable .product-table th,body.ui-readable .product-table td,body.ui-readable .embedded-project-module .product-table td{font-size:15px;text-align:center;vertical-align:middle;padding:12px 8px}
 body.ui-readable .product-table th{font-size:14px}
 body.ui-readable .product-table th:nth-child(3),body.ui-readable .product-table th:nth-child(4){width:110px}
 body.ui-readable .product-table th:nth-child(5){width:170px}
 body.ui-readable .product-table th:nth-child(6){width:106px}
 body.ui-readable .product-table th:nth-child(7){width:128px}
-body.ui-readable .product-table th:nth-child(8),body.ui-readable .product-table th:nth-child(9),body.ui-readable .product-table th:nth-child(10){width:88px}
-body.ui-readable .product-table th:nth-child(11){width:135px}
-body.ui-readable .product-table th:nth-child(12){width:140px}
+body.ui-readable .product-table th:nth-child(8),body.ui-readable .product-table th:nth-child(9){width:88px}
+body.ui-readable .product-table th:nth-child(10){width:135px}
+body.ui-readable .product-table th:nth-child(11){width:140px}
 body.ui-readable .product-table .product-date{font-size:13px}
 body.ui-readable .product-table .field-label{font-size:12px}
 body.ui-readable .product-table a{white-space:normal;overflow-wrap:anywhere}
