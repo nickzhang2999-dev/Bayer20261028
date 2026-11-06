@@ -1,0 +1,79 @@
+/* Shared readability layer: presentation only; no changes to business records. */
+body.ui-readable{font-size:15px;line-height:1.65;color:#203e53}
+body.ui-readable button,body.ui-readable .btn{font-size:14px;line-height:1.4;min-height:34px;padding:7px 11px}
+body.ui-readable input:not([type=checkbox]):not([type=radio]),body.ui-readable select,body.ui-readable textarea{font-size:15px;line-height:1.5;color:#26475d;box-sizing:border-box}
+body.ui-readable input::placeholder,body.ui-readable textarea::placeholder{color:#8498a8;opacity:1}
+body.ui-readable .hint,body.ui-readable .muted,body.ui-readable .footnote,body.ui-readable .tiny,body.ui-readable .category,body.ui-readable .embedded-project-module .muted{font-size:13px;line-height:1.6;color:#657d8e}
+body.ui-readable .card h2,body.ui-readable .section-title h2{font-size:18px;line-height:1.5}
+body.ui-readable .card h2 .num{width:22px;height:22px;font-size:12px}
+body.ui-readable table th{font-size:14px;line-height:1.5;text-align:center;vertical-align:middle;padding:11px 9px;color:#526f83}
+body.ui-readable table td{font-size:15px;line-height:1.65;text-align:center;vertical-align:middle;padding:12px 9px;overflow-wrap:anywhere}
+body.ui-readable table td b,body.ui-readable table td .name{font-size:15px}
+body.ui-readable table td small{font-size:12px;line-height:1.5;color:#6c8495}
+body.ui-readable table .badge,body.ui-readable .embedded-project-module table .badge{font-size:14px;padding:4px 9px;line-height:1.5}
+body.ui-readable table td input,body.ui-readable table td select{text-align:center}
+body.ui-readable table td textarea{text-align:left}
+body.ui-readable .filters{gap:8px;flex-wrap:wrap}
+body.ui-readable .filters input,body.ui-readable .filters select{font-size:14px;min-height:36px}
+/* Scheme columns are compact while the two frozen columns retain their offsets. */
+body.ui-readable .product-table{min-width:1430px}
+body.ui-readable .product-table th,body.ui-readable .product-table td,body.ui-readable .embedded-project-module .product-table td{font-size:15px;text-align:center;vertical-align:middle;padding:12px 8px}
+body.ui-readable .product-table th{font-size:14px}
+body.ui-readable .product-table th:nth-child(3),body.ui-readable .product-table th:nth-child(4){width:110px}
+body.ui-readable .product-table th:nth-child(5){width:170px}
+body.ui-readable .product-table th:nth-child(6){width:106px}
+body.ui-readable .product-table th:nth-child(7){width:128px}
+body.ui-readable .product-table th:nth-child(8),body.ui-readable .product-table th:nth-child(9),body.ui-readable .product-table th:nth-child(10){width:88px}
+body.ui-readable .product-table th:nth-child(11){width:135px}
+body.ui-readable .product-table th:nth-child(12){width:140px}
+body.ui-readable .product-table .product-date{font-size:13px}
+body.ui-readable .product-table .field-label{font-size:12px}
+body.ui-readable .product-table a{white-space:normal;overflow-wrap:anywhere}
+body.ui-readable .embedded-project-module{font-size:15px}
+body.ui-readable .embedded-project-module button{font-size:14px;min-height:34px}
+body.ui-readable .embedded-project-module .filters input,body.ui-readable .embedded-project-module .filters select{font-size:14px}
+body.ui-readable .embedded-project-heading small,body.ui-readable .embedded-project-module .stat span{font-size:13px}
+/* Activity notes wrap; short fields and checkboxes are centered within each row. */
+body.ui-readable .activity-full-card table.act th{font-size:14px;text-align:center;padding:10px 8px}
+body.ui-readable .activity-full-card table.act td{vertical-align:middle;text-align:center;padding:8px 6px}
+body.ui-readable .activity-full-card table.act input,body.ui-readable .activity-full-card table.act select{font-size:15px;text-align:center;padding:8px 6px}
+body.ui-readable .activity-full-card table.act .act-note{font-size:15px;line-height:1.65;min-height:64px;padding:9px 10px;text-align:left}
+body.ui-readable .activity-full-card table.act input[type=checkbox]{margin:0 auto}
+body.ui-readable .activity-full-card .actchip{font-size:13px}
+body.ui-readable .activity-full-card table.act th:nth-child(1){width:9%!important}
+body.ui-readable .activity-full-card table.act th:nth-child(2){width:7%!important}
+body.ui-readable .activity-full-card table.act th:nth-child(3){width:8%!important}
+body.ui-readable .activity-full-card table.act th:nth-child(4){width:10%!important}
+body.ui-readable .activity-full-card table.act th:nth-child(5){width:10%!important}
+body.ui-readable .activity-full-card table.act th:nth-child(6){width:25%!important}
+body.ui-readable .activity-full-card table.act th:nth-child(8){width:25%!important}
+/* Acceptance: center concise values and keep original requirement text fully readable. */
+body.ui-readable[data-ui-page=acceptance] #listView table{min-width:1400px;table-layout:fixed}
+body.ui-readable[data-ui-page=acceptance] #listView table td,body.ui-readable[data-ui-page=acceptance] #listView table th{padding:12px 10px;vertical-align:middle;text-align:center}
+body.ui-readable[data-ui-page=acceptance] #listView table th:first-child,body.ui-readable[data-ui-page=acceptance] #listView table td:first-child{width:130px;padding-left:10px}
+body.ui-readable[data-ui-page=acceptance] #listView table th:nth-child(2),body.ui-readable[data-ui-page=acceptance] #listView table td:nth-child(2){width:330px;min-width:330px;text-align:left}
+body.ui-readable[data-ui-page=acceptance] #listView table .category{font-size:12px}
+body.ui-readable[data-ui-page=acceptance] .full-description{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+body.ui-readable[data-ui-page=acceptance] summary{font-size:14px}
+body.ui-readable[data-ui-page=acceptance] table input,body.ui-readable[data-ui-page=acceptance] table select{font-size:14px}
+/* Keep timeline cells narrow; only increase task labels and controls. */
+body.ui-readable .dev-table td,body.ui-readable .dev-table th{font-size:14px;vertical-align:middle;text-align:center;padding:10px 7px}
+body.ui-readable .dev-table td.dev-day{padding:0}
+body.ui-readable .dev-table small{font-size:12px;white-space:normal}
+body.ui-readable .dev-table .dev-bar{font-size:11px}
+body.ui-readable .dev-table .dev-dates label{font-size:13px}
+body.ui-readable .dev-table .dev-dates input[type=date]{font-size:14px;text-align:left}
+body.ui-readable .dev-toolbar span,body.ui-readable .month-tools>span,body.ui-readable .month-tools>small{font-size:13px}
+body.ui-readable .dev-toolbar b{font-size:17px}
+body.ui-readable .node-label,body.ui-readable .node-day{font-size:13px}
+body.ui-readable .node-label-top>span{white-space:normal;overflow:visible;text-overflow:clip}
+body.ui-readable .node-row{min-height:44px}
+body.ui-readable .node-tag{font-size:12px}
+body.ui-readable .archive-row{padding:12px 0;align-items:center}
+body.ui-readable .archive-row small{font-size:14px;line-height:1.65}
+body.ui-readable .archive-row .summary{font-size:16px}
+body.ui-readable .mtag,body.ui-readable .mn-desc,body.ui-readable .mn-sub{font-size:14px}
+body.ui-readable .info-record p,body.ui-readable .info-record .muted{font-size:14px;overflow-wrap:anywhere}
+body.ui-readable .record-top{align-items:center}
+body.ui-readable .progress-list-footer,body.ui-readable .progress-list-footer select{font-size:14px}
+@media(max-width:760px){body.ui-readable table td{padding:10px 8px}body.ui-readable .filters{gap:7px}body.ui-readable .record-top{flex-wrap:wrap}body.ui-readable .dev-toolbar{flex-wrap:wrap}}
