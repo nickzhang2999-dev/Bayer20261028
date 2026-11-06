@@ -3,7 +3,7 @@ if(root._schemeMounted)return;root._schemeMounted=true;const host=root.nodeType=
 const $=id=>root.querySelector('#'+id),KEY='bayer_product_acceptance_demo_v1';
 const STATES=['需求待定','需求确认','方案确定','需求变更','新增需求'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let items=[],confirmId=null,timer;const drafts=new Map(),errors=new Map(),expected=new Map();const online=window.ProductPersistence;
+let items=[],confirmId=null,timer;const listState=ProgressList.create();const drafts=new Map(),errors=new Map(),expected=new Map();const online=window.ProductPersistence;
 if(!online||!window.ProjectProgressStore){$('saveHint').textContent='页面组件未完整加载，请刷新后重试；原有数据未变。';host.inert=true;return;}
 if(online){host.inert=true;try{await online.ready;items=ProjectProgressStore.data.plans;$('saveHint').textContent='已连接服务器';}catch(e){$('saveHint').textContent=e.message;return;}host.inert=false;}else try{const data=JSON.parse(localStorage.getItem(KEY)||'{"items":[]}');if(!Array.isArray(data.items))throw Error();items=data.items;}catch(e){$('saveHint').textContent='本地记录读取失败，请保留原浏览器数据后重试';$('add').disabled=true;$('emptyAdd').disabled=true;return;}
 $('status').innerHTML='<option value="">全部状态</option>'+STATES.map(s=>`<option>${s}</option>`).join('');
@@ -17,7 +17,8 @@ function render(){
  const q=$('search').value.trim().toLowerCase(),status=$('status').value;
  const data=[...items,...[...drafts.values()].filter(d=>!items.some(i=>i.id===d.id))].filter(i=>!i.deletedAt).filter(i=>!q||[i.planNo,i.name,i.activity,i.productManager].join(' ').toLowerCase().includes(q)).filter(i=>!status||i.status===status);
  $('count').textContent=`当前 ${data.length} 条 · 方案`;$('empty').hidden=data.length>0||items.length>0||drafts.size>0;
- $('rows').innerHTML=data.map(i=>{const d=drafts.get(i.id),link=safeLink(i.link),badgeClass=i.status==='方案确定'?'green':i.status==='需求确认'?'blue':['需求变更','新增需求'].includes(i.status)?'orange':'';
+ const visible=ProgressList.slice(listState,data,q+'|'+status,i=>drafts.has(i.id));
+ $('rows').innerHTML=visible.map(i=>{const d=drafts.get(i.id),link=safeLink(i.link),badgeClass=i.status==='方案确定'?'green':i.status==='需求确认'?'blue':['需求变更','新增需求'].includes(i.status)?'orange':'';
  return `<tr data-id="${esc(i.id)}" class="${d?'editing':''}"><td data-label="编号">${esc(i.planNo||'保存后自动生成')}</td><td data-label="方案名称">${d?`<label><span class="field-label">方案名称（必填）</span><input data-field="name" aria-label="方案名称" maxlength="200" placeholder="填写产品需求名称" value="${esc(d.name)}"></label>`:`<span class="name">${esc(i.name)}</span>`}${errors.has(i.id)?`<div class="product-error" role="alert">${esc(errors.get(i.id))}</div>`:''}</td>
  <td data-label="归属活动">${d?`<label><span class="field-label">归属活动</span><input data-field="activity" aria-label="归属活动" maxlength="200" placeholder="手动填写" value="${esc(d.activity)}"></label>`:esc(i.activity||'未填写')}</td>
  <td data-label="产品经理">${d?`<label><span class="field-label">产品经理</span><input data-field="productManager" aria-label="产品经理" maxlength="200" placeholder="填写姓名" value="${esc(d.productManager)}"></label>`:esc(i.productManager||'未填写')}</td>
@@ -28,6 +29,7 @@ function render(){
  <td class="product-date" data-label="最近保存">${i.updatedAt?esc(new Date(i.updatedAt).toLocaleString('zh-CN')):'尚未保存'}</td>
  <td>${d?`<button class="primary" data-action="save">保存</button><button data-action="cancel">取消</button>`:`<button data-action="edit">编辑</button><button class="danger-text" data-action="delete">删除</button><button data-action="transfer" ${!ProjectProgressStore.eligible(i)||ProjectProgressStore.data.developments.some(r=>r.sourcePlanId===i.id&&!r.deletedAt)?'disabled':''} title="需方案确定及三个确认为是；不会重复转入">${ProjectProgressStore.data.developments.some(r=>r.sourcePlanId===i.id&&!r.deletedAt)?'已进入开发':'进入开发'}</button>`}${confirmId===i.id?'<div class="confirm-delete">确认删除此方案？<br><button data-action="confirmDelete">确认删除</button><button data-action="keep">保留</button></div>':''}</td></tr>`;
  }).join('')||($('empty').hidden?`<tr><td colspan="12">没有符合筛选条件的需求。</td></tr>`:'');
+ const oldFooter=$('planPanel').querySelector('.progress-list-footer');if(oldFooter)oldFooter.remove();$('planPanel').append(ProgressList.controls(listState,data.length,visible.length,render));
 }
 async function save(id){const d=drafts.get(id);if(!d)return;const next={...d,name:d.name.trim(),activity:d.activity.trim(),productManager:(d.productManager||'').trim(),link:d.link.trim(),updatedAt:new Date().toISOString()};let error='';if(!next.name)error='请填写方案名称。';else if(next.link&&!safeLink(next.link))error='请输入完整的 http:// 或 https:// 链接，不能包含账号或密码。';else if(next.status&&!STATES.includes(next.status))error='请选择有效状态。';if(window.ProductPlanFields.confirmations.some(k=>next[k]!==undefined&&!['是','否'].includes(next[k])))error='确认项请选择是或否。';if(error){errors.set(id,error);render();return;}const all=items.some(i=>i.id===id)?items.map(i=>i.id===id?next:i):[next,...items];if(await persist(all,id,expected.get(id))){drafts.delete(id);errors.delete(id);render();toast(online?'产品需求已保存到服务器':'产品需求已保存至本地');}}
 function remember(e){const field=e.target.dataset.field,row=e.target.closest('[data-id]');if(row&&field&&drafts.has(row.dataset.id)){drafts.get(row.dataset.id)[field]=e.target.value;$('saveHint').textContent='有未保存的编辑，请点击保存';}}

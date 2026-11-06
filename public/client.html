@@ -85,7 +85,7 @@ body.unlock #asofText,body.unlock #periodText{display:none}
 </style>
 <script src="restore-data.js"></script>
 <link rel="stylesheet" href="tickets.css?v=2">
-<script src="month-axis.js"></script><script src="product-fields.js"></script><script src="project-store.js"></script><script defer src="product-acceptance.js"></script><script defer src="project-tabs.js"></script><script defer src="project-composite.js"></script><script defer src="project-development.js"></script><link rel="stylesheet" href="product-acceptance.css"><link rel="stylesheet" href="project-progress.css"><link rel="stylesheet" href="month-demo.css"><script defer src="month-demo-layout.js"></script><link rel="stylesheet" href="project-review.css"></head>
+<script src="month-axis.js"></script><script src="product-fields.js"></script><script src="progress-list.js"></script><script src="project-store.js"></script><script defer src="product-acceptance.js"></script><script defer src="project-tabs.js"></script><script defer src="project-composite.js"></script><script defer src="project-development.js"></script><link rel="stylesheet" href="product-acceptance.css"><link rel="stylesheet" href="project-progress.css"><link rel="stylesheet" href="month-demo.css"><script defer src="month-demo-layout.js"></script><link rel="stylesheet" href="project-review.css"></head>
 <body>
 <style>
 .workbench-nav{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px max(20px,calc((100vw - 1320px)/2));background:#fff;border-bottom:1px solid #dce5ec;font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -140,10 +140,10 @@ body.unlock #asofText,body.unlock #periodText{display:none}
     </div>
   </section>
 
-  <section id="s2"><div class="section-title"><span>02</span><h2>项目进度</h2></div><p class="intro">与“项目进度”共用完整的方案进度和开发进度，可在下方切换、查询和维护；左侧窗口固定。</p><div id="clientDevelopmentMount">正在连接开发进度…</div></section>
+
 
   <section id="s3">
-    <div class="section-title"><span>03</span><h2>已上线功能</h2></div>
+    <div class="section-title"><span>02</span><h2>已上线功能</h2></div>
     <p class="intro" id="liveIntro">九月累计上线 10 项，十月累计上线 8 项；均为已交付并验证的功能。</p>
     <div class="editbtns"><button class="addbtn" data-add="live9">+ 九月新增一行</button><button class="addbtn" data-add="live10">+ 十月新增一行</button></div>
     <div class="live-grid">
@@ -161,13 +161,13 @@ body.unlock #asofText,body.unlock #periodText{display:none}
 
 
   <section id="s5">
-    <div class="section-title"><span>04</span><h2>正在进行中的问题汇总及记录查询</h2></div>
+    <div class="section-title"><span>03</span><h2>正在进行中的问题汇总及记录查询</h2></div>
     <p class="intro">统一记录需求、问题和 Bug，跟踪从创建、处理到结束的全过程。已结束的记录可在历史问题中查询，不受周报周期限制。</p>
     <div id="ticketBoard"></div>
   </section>
 
   <section id="s6">
-    <div class="section-title"><span>05</span><h2>商务</h2></div>
+    <div class="section-title"><span>04</span><h2>商务</h2></div>
     <p class="intro">合同、对接人与合作范围相关进展。</p>
     <div class="editbtns"><button class="addbtn" data-add="biz">+ 新增一行</button></div>
     <div class="tablewrap">
@@ -179,7 +179,7 @@ body.unlock #asofText,body.unlock #periodText{display:none}
   </section>
 
   <section id="s7">
-    <div class="section-title"><span>06</span><h2>人员组织安排</h2></div>
+    <div class="section-title"><span>05</span><h2>人员组织安排</h2></div>
     <p class="intro">双方项目对接人与各自负责的项目、内容板块；人员调整时同步更新本页。</p>
     <div class="editbtns"><button class="addbtn" data-add="teamBayer">+ 拜耳方新增成员</button><button class="addbtn" data-add="teamMiduo">+ 米多方新增成员</button></div>
     <div class="team-grid">
@@ -194,6 +194,8 @@ body.unlock #asofText,body.unlock #periodText{display:none}
     </div>
     <div class="note team-note">人员与负责板块以双方确认为准；如组织架构调整，将在本页同步更新。</div>
   </section>
+
+  <section id="s2"><div class="section-title"><span>06</span><h2>项目进度</h2></div><p class="intro">与“项目进度”共用完整的方案进度和开发进度，可在下方切换、查询和维护；左侧窗口固定。</p><div id="clientDevelopmentMount">正在加载方案进度与开发进度…</div></section>
 
   <footer>项目工作台 · 活动与甘特部分自动同步 · 最近更新 <span id="genTime">—</span></footer>
 </div>
