@@ -806,7 +806,6 @@ const DEFAULT_PROJECT = {
 const LINES = ['活动','开发','内容','取数','优化','其他'];
 
 /* 三类活动说明（第 6 卡） */
-const ACT_TYPES = ['码上有礼','推广大使','组合有礼','靓可丰'];
 const ACT_STATUS = ['计划上线','进行中','暂停','停止','已结束'];
 const ACT_ST_CLASS = {'计划上线':'st-plan','进行中':'st-run','暂停':'st-pause','停止':'st-stop','已结束':'st-end'};
 const ACT_ST_DOT = {'计划上线':'#0B4A6F','进行中':'#1B7A55','暂停':'#C87A2E','停止':'#A8321F','已结束':'#8496A4'};
@@ -1569,9 +1568,8 @@ function renderActs(){
   if(!body) return;
   body.innerHTML = state.activities.map((a,i)=>{
     const sc = ACT_ST_CLASS[a.status] || '';
-    const extraType = ACT_TYPES.indexOf(a.type) < 0 && a.type ? '<option selected>'+esc(a.type)+'</option>' : '';
     return '<tr data-i="'+i+'">'
-      + '<td><select data-f="type">'+ACT_TYPES.map(t=>'<option'+(a.type===t?' selected':'')+'>'+t+'</option>').join('')+extraType+'</select></td>'
+      + '<td><input data-f="type" aria-label="活动类型" value="'+esc(a.type||'')+'" placeholder="输入活动类型"></td>'
       + '<td><input data-f="area" value="'+esc(a.area)+'" placeholder="如：东北大区"></td>'
       + '<td><select data-f="status" class="'+sc+'">'+ACT_STATUS.map(s=>'<option'+(a.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></td>'
       + '<td><input data-f="prod" value="'+esc(a.prod)+'" placeholder="如：靓可丰 / 稳腾"></td>'
@@ -1615,6 +1613,7 @@ function actField(e){
   state.activities[i][f] = (el.type === 'checkbox') ? el.checked : el.value;
   if(el.tagName==='TEXTAREA')resizeActivityNotes();
   save();
+  if(f === 'type') renderActSum();
   if(f === 'status'){
     el.className = ACT_ST_CLASS[el.value] || '';
     renderActSum();
@@ -1623,7 +1622,7 @@ function actField(e){
 $('#actBody').addEventListener('input', actField);
 $('#actBody').addEventListener('change', actField);
 $('#actAdd').onclick = ()=>{
-  state.activities.push({type:'码上有礼', area:'', status:'计划上线', prod:'', start:'', note:''});
+  state.activities.push({type:'', area:'', status:'计划上线', prod:'', start:'', note:''});
   save(); renderActs();
   const box = $('.actwrap'); if(box) box.scrollTop = box.scrollHeight;
 };
