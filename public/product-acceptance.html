@@ -3,6 +3,11 @@
 
 <main><header><div><div class="eyebrow">PROJECT PROGRESS</div><h1>项目进度</h1><p>先确认方案，再推进开发；方案与开发任务分别统计和维护。</p></div><div class="header-actions"><span id="saveHint">连接服务器中…</span><button id="add" class="primary">＋ 新增方案</button></div></header>
 <section class="stats" id="stats"></section>
+<section class="panel progress-statistics" id="statistics" aria-labelledby="statistics-title">
+  <h2 id="statistics-title">进度统计</h2>
+  <p class="muted">按全部未删除记录统计，不随列表筛选或排期月份变化。</p>
+  <div class="progress-statistics-grid" id="statusBreakdown" aria-live="polite">正在加载统计…</div>
+</section>
 <section class="panel" id="planPanel"><div class="section-top"><div class="tabs"><button id="activeTab" class="selected">方案进度</button><button id="developmentTab">开发进度</button></div><span class="muted">点击编辑 → 在当前行填写 → 保存</span></div>
 <div class="filters"><input id="search" type="search" aria-label="搜索方案名称、产品经理或备注" placeholder="搜索方案名称、产品经理或备注"><label class="progress-status-filter">状态筛选 <select id="status" aria-label="方案状态筛选"></select></label><button id="clear">清除筛选</button><span id="count" class="muted"></span></div>
 <div class="product-scroll"><table class="product-table"><thead><tr><th>编号</th><th>方案名称</th><th>归属活动</th><th>产品经理</th><th>方案链接</th><th>TAPD</th><th>状态</th><th>需求提出时间</th><th>会议确认</th><th>邮件确认</th><th>备注</th><th>最近保存</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>

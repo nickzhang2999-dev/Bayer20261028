@@ -13,8 +13,34 @@ function toast(text){$('toast').textContent=text;$('toast').style.display='block
 async function persist(next,id,original){if(online){try{items=await online.save(id,next.find(i=>i.id===id),original);$('saveHint').textContent='已保存到服务器 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});return true;}catch(e){toast(e.message);$('saveHint').textContent=e.message;return false;}}try{localStorage.setItem(KEY,JSON.stringify({version:1,items:next}));items=next;$('saveHint').textContent='已保存至本地 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});return true;}catch(e){toast('保存失败，填写内容仍保留在当前页面，请重试');return false;}}
 function safeLink(raw){try{const url=new URL(raw);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch(e){return null;}}
 function add(){$('search').value='';$('status').value='';const id=crypto.randomUUID();drafts.set(id,{id,name:'',activity:'',productManager:'',meetingConfirmed:'否',emailConfirmed:'否',status:'',expectedDate:'',link:'',tapdLink:'',notes:'',updatedAt:''});render();$('rows').querySelector(`[data-id="${id}"] input[data-field="name"]`).focus();}
+function renderStatusBreakdown(plans, developments){
+ const breakdown=$('statusBreakdown');
+ if(!breakdown)return;
+ const groups=[
+  {title:'方案进度统计',records:plans,states:STATES,status:statusOf},
+  {title:'开发进度统计',records:developments,states:ProjectProgressStore.DEV_STATES,status:record=>record.status}
+ ];
+ breakdown.innerHTML=groups.map(({title,records,states,status})=>{
+  const counts=new Map(states.map(state=>[state,0]));
+  for(const record of records){
+   const state=status(record);
+   const label=counts.has(state)?state:'待填写';
+   counts.set(label,(counts.get(label)||0)+1);
+  }
+  if(title==='方案进度统计'&&!counts.has('待填写'))counts.set('待填写',0);
+  return `<div class="progress-statistics-card">
+   <div class="progress-statistics-heading"><h3>${title}</h3><span>共 <strong>${records.length}</strong> 条</span></div>
+   <ul>${[...counts].map(([label,count])=>`<li>
+    <span>${esc(label)}</span>
+    <progress aria-hidden="true" max="${Math.max(1,records.length)}" value="${count}"></progress>
+    <strong>${count}</strong>
+   </li>`).join('')}</ul>
+  </div>`;
+ }).join('');
+}
 function render(){
  const active=items.filter(i=>!i.deletedAt),dev=window.ProjectProgressStore.data?.developments||[];$('stats').innerHTML=[[active.length,'方案总数'],[active.filter(i=>!statusOf(i)).length,'状态待填写'],[active.filter(ProjectProgressStore.eligible).length,'满足转入条件'],[dev.filter(i=>!i.deletedAt).length,'开发任务']].map(([n,t])=>`<div class="stat"><strong>${n}</strong><span>${t}</span></div>`).join('');
+ renderStatusBreakdown(active,dev.filter(task=>!task.deletedAt));
  $('activeTab').classList.add('selected');
  const q=$('search').value.trim().toLowerCase(),status=$('status').value;
  const data=[...items,...[...drafts.values()].filter(d=>!items.some(i=>i.id===d.id))].filter(i=>!i.deletedAt).filter(i=>!q||[i.planNo,i.name,i.activity,i.productManager,i.notes,i.tapdLink].join(' ').toLowerCase().includes(q)).filter(i=>!status||(status==='__empty'?!statusOf(i):statusOf(i)===status));

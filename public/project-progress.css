@@ -2,3 +2,18 @@
 
 /* Shared status filters for plans and development. */
 .progress-status-filter{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#335570;white-space:nowrap}.dev-status-filters{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 16px;border-bottom:1px solid #dce7ef}.progress-status-filter select{min-width:132px;min-height:36px}
+
+.progress-statistics{padding:20px;margin-bottom:20px}
+.progress-statistics h2,.progress-statistics h3{margin:0;font-size:17px}
+.progress-statistics > p{margin:6px 0 16px}
+.progress-statistics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.progress-statistics-card{padding:16px;background:#f5f9fc;border:1px solid #dce7ef;border-radius:10px}
+.progress-statistics-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.progress-statistics-heading span{color:#335570}
+.progress-statistics-heading strong{font-size:20px}
+.progress-statistics-card ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
+.progress-statistics-card li{display:grid;grid-template-columns:5em minmax(0,1fr) 2.8em;gap:10px;align-items:center}
+.progress-statistics-card li strong{text-align:right;font-variant-numeric:tabular-nums}
+.progress-statistics-card progress{width:100%;height:8px;accent-color:#2876a0}
+.progress-statistics-card + .progress-statistics-card progress{accent-color:#137d69}
+@media(max-width:680px){.progress-statistics-grid{grid-template-columns:1fr}}
