@@ -14,5 +14,15 @@
     return {...previous, label:previous?.label ?? node.label, scope:previous?.scope ?? node.quote?.scope ?? '',
       status:previous?.status ?? node.delivery.status, reason:previous?.reason ?? node.delivery.reason ?? '', tapdUrl:normalize(value)};
   }
-  root.TapdLinks = {normalize, withLink};
+  function read(previous) {
+    if (Array.isArray(previous?.tapdUrls)) return [...previous.tapdUrls];
+    return previous?.tapdUrl ? [previous.tapdUrl] : [];
+  }
+  function withLinks(node, previous, values) {
+    const urls = values.map(normalize).filter(Boolean);
+    const next = withLink(node, previous, '');
+    delete next.tapdUrl;
+    return {...next, tapdUrls:urls};
+  }
+  root.TapdLinks = {normalize, withLink, read, withLinks};
 })(typeof module === 'object' ? module.exports : window);

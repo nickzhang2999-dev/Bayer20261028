@@ -28,3 +28,27 @@ function harness(serverEdit,expected,failFirst=false){
 }
 test('shared save retries revision conflict and retains other records',async()=>{const h=harness(undefined,undefined,true);await h.run();assert.equal(h.posts(),2);assert.equal(h.acceptance.poClueEdits.concurrent.label,'other user');assert.equal(h.acceptance.poClueEdits.other.content,'keep');assert.equal(h.acceptance.modules[0].id,'existing')});
 test('same-clause conflict rejects without overwriting',async()=>{const h=harness({tapdUrl:'https://www.tapd.cn/new'},{tapdUrl:'https://www.tapd.cn/old'});await assert.rejects(h.run(),/另一页更新/);assert.equal(h.posts(),0)});
+test('legacy URL migrates without losing record fields',()=>{
+ const node={label:'old',delivery:{status:'yellow'}};
+ const old={tapdUrl:'https://www.tapd.cn/old',scope:'keep',custom:{a:1}};
+ assert.deepEqual(TapdLinks.read(old),[old.tapdUrl]);
+ const next=TapdLinks.withLinks(node,old,[...TapdLinks.read(old),'https://www.tapd.cn/new']);
+ assert.deepEqual(next.tapdUrls,[old.tapdUrl,'https://www.tapd.cn/new']);
+ assert.equal(next.tapdUrl,undefined);assert.equal(next.scope,'keep');assert.deepEqual(next.custom,{a:1});
+ assert.equal(old.tapdUrl,'https://www.tapd.cn/old');
+});
+test('empty array overrides legacy URL and clear never resurrects it',()=>{
+ assert.deepEqual(TapdLinks.read({tapdUrls:[],tapdUrl:'https://www.tapd.cn/old'}),[]);
+ const node={label:'old',delivery:{status:'yellow'}};
+ const result=TapdLinks.withLinks(node,{tapdUrl:'https://www.tapd.cn/old'},['',' ']);
+ assert.deepEqual(TapdLinks.read(result),[]);assert.equal(result.tapdUrl,undefined);
+});
+test('multiple links validate atomically, retain order and edit/delete fields',()=>{
+ const node={label:'old',delivery:{status:'yellow'}};
+ const previous={tapdUrls:['https://www.tapd.cn/a','https://www.tapd.cn/b'],deleted:false};
+ assert.throws(()=>TapdLinks.withLinks(node,previous,['https://www.tapd.cn/a','javascript:alert(1)']));
+ assert.equal(previous.tapdUrls.length,2);
+ const next=TapdLinks.withLinks(node,previous,[previous.tapdUrls[1]]);
+ assert.deepEqual(TapdLinks.read({...next,label:'edited'}),[previous.tapdUrls[1]]);
+ assert.deepEqual(TapdLinks.read({...next,deleted:true}),[previous.tapdUrls[1]]);
+});

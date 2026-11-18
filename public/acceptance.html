@@ -155,10 +155,10 @@
 #po-demo-editor .demo-actions{justify-content:flex-end}
 @media(min-width:761px){body .workspace{height:calc(100dvh - 150px)}}
 
-#moduleOverview .mo-table th:first-child{width:38%}
-#moduleOverview .mo-table th:nth-child(2){width:23%}
-#moduleOverview .mo-table th:nth-child(3){width:23%}
-#moduleOverview .mo-table th:last-child{width:16%}
+#moduleOverview .mo-table th:first-child{width:32%}
+#moduleOverview .mo-table th:nth-child(2){width:21%}
+#moduleOverview .mo-table th:nth-child(3){width:32%}
+#moduleOverview .mo-table th:last-child{width:15%}
 #moduleOverview .mo-tapd-input{width:100%;min-width:0;padding:8px;border:1px solid #bfd3e1;border-radius:4px;font:inherit;color:#193e53;background:#fff}
 #moduleOverview .mo-tapd-input:focus{outline:2px solid #1689b0;outline-offset:1px}
 #moduleOverview .mo-tapd-input[aria-invalid=true]{border-color:#c34148}
@@ -170,6 +170,16 @@
 #moduleOverview .demo-actions{flex-wrap:wrap}
 @media(min-width:421px) and (max-width:1100px){#moduleOverview .mo-table-wrap{overflow-x:auto}#moduleOverview .mo-table{min-width:780px}}
 @media(max-width:420px){#moduleOverview .mo-tapd-cell{margin-bottom:12px}#moduleOverview .mo-tapd-cell:before{content:'TAPD';display:block;font-size:11px;margin-bottom:5px}#moduleOverview .mo-status-cell{flex-wrap:wrap}}
+#moduleOverview .mo-links-heading{display:flex;justify-content:space-between;font-size:10px;color:#698496;margin-bottom:8px}
+#moduleOverview .mo-link-count{background:#e2eef5;padding:2px 8px;border-radius:10px}
+#moduleOverview .mo-link-row{display:flex;gap:5px;align-items:center}
+#moduleOverview .mo-link-number{font-size:10px;color:#7693a5}
+#moduleOverview .mo-link-entry+.mo-link-entry{margin-top:10px}
+#moduleOverview .mo-link-remove{background:transparent;border:0;color:#7891a1;font-size:19px;padding:3px;cursor:pointer}
+#moduleOverview .mo-link-remove:hover{color:#b83838;background:#ffe8e8}
+#moduleOverview .mo-link-add{width:100%;text-align:left;background:#ffffff80;border:1px dashed #99c7da;color:#087ba1;padding:6px 8px;font-size:11px;margin-top:10px;cursor:pointer}
+#moduleOverview .mo-tapd-open{margin-left:16px}
+#moduleOverview .mo-tapd-input{flex:1}
 </style>
 </head>
 <body>
@@ -523,7 +533,7 @@ function createModuleOverview({DATA, host, onSelect, onMap}) {
   add.onclick = () => openEditor(active.id);
   append(controls, filters, add, resultCount);
   const note = el('p', 'mo-note', '统计为本模块展示细则数，不是合同完成率；红色表示暂未找到明确对应，绿色不代表客户终验通过。');
-  const tapdNotice = el('p', 'tapd-notice', 'TAPD 链接离开输入框或按回车保存到服务器。');
+  const tapdNotice = el('p', 'tapd-notice', '每项可添加多条 TAPD 链接，离开输入框或按回车保存到服务器。');
   tapdNotice.setAttribute('role', 'status');
   append(bodyHead, title, summary, controls, note, tapdNotice);
   const pendingHits = el('div', 'mo-pending-hits');
@@ -622,56 +632,81 @@ function createModuleOverview({DATA, host, onSelect, onMap}) {
   }
   function tapdCell(clause) {
     const id = clause.id, cell = el('td', 'mo-tapd-cell');
-    const input = el('input', 'mo-tapd-input');
-    input.type = 'url'; input.placeholder = 'https://'; input.maxLength = 2048;
-    input.setAttribute('aria-label', clause.label + '的 TAPD 链接');
-    input.autocomplete = 'off'; input.spellcheck = false; input.disabled = poReadOnly;
-    input.value = tapdDrafts.get(id)?.value ?? edits[id]?.tapdUrl ?? '';
-    const hint = el('span', 'mo-tapd-hint');
-    hint.id = 'tapd-hint-' + id; hint.setAttribute('role', 'status');
-    input.setAttribute('aria-describedby', hint.id);
-    const open = el('a', 'mo-tapd-open', '打开 ↗'); open.target = '_blank'; open.rel = 'noopener noreferrer';
-    const retry = el('button', 'mo-filter', '重试保存'); retry.type = 'button';
-    const cancel = el('button', 'mo-filter', '撤销'); cancel.type = 'button';
-    function update() {
-      const draft = tapdDrafts.get(id);
-      if (!draft) input.value = edits[id]?.tapdUrl || '';
-      hint.textContent = draft?.message || (input.value ? '已保存到服务器' : '未填写');
-      input.setAttribute('aria-invalid', String(!!draft?.error));
-      retry.hidden = !draft || !!draft.saving;
-      cancel.hidden = !draft || !!draft.saving;
-      input.disabled = poReadOnly || !!draft?.saving;
-      let url = ''; try { url = TapdLinks.normalize(input.value); } catch {}
-      open.hidden = !url || !!draft;
-      if (!open.hidden) open.href = url; else open.removeAttribute('href');
+    cell.addEventListener('click', event => event.stopPropagation());
+    function draft() {
+      if (!tapdDrafts.has(id)) tapdDrafts.set(id, {values:TapdLinks.read(edits[id]), expected:edits[id], message:'尚未保存'});
+      return tapdDrafts.get(id);
     }
-    input.addEventListener('input', () => {
-      tapdDrafts.set(id, {value:input.value, expected:edits[id], message:'尚未保存'}); update();
-    });
     async function save() {
-      const draft = tapdDrafts.get(id);
-      if (!draft || draft.saving) return;
+      const pending = tapdDrafts.get(id);
+      if (!pending || pending.saving) return;
       try {
-        const next = TapdLinks.withLink(clause, draft.expected, draft.value);
-        if (next.tapdUrl === (edits[id]?.tapdUrl || '')) { tapdDrafts.delete(id); input.value = next.tapdUrl; update(); return; }
-        draft.saving = true; draft.error = false; draft.message = '正在保存…'; update();
-        await savePoEdit(id, draft.expected, next);
-        edits[id] = next; tapdDrafts.delete(id); input.value = next.tapdUrl;
+        const next = TapdLinks.withLinks(clause, pending.expected, pending.values);
+        if (JSON.stringify(next.tapdUrls) === JSON.stringify(TapdLinks.read(edits[id]))) {
+          tapdDrafts.delete(id); update(); return;
+        }
+        pending.saving = true; pending.error = false; pending.message = '正在保存…';
+        cell.querySelectorAll('input,button').forEach(control => control.disabled = true);
+        cell.querySelector('.mo-tapd-hint').textContent = pending.message;
+        await savePoEdit(id, pending.expected, next);
+        edits[id] = next; tapdDrafts.delete(id);
         tapdNotice.textContent = 'TAPD 链接已保存到服务器';
       } catch (error) {
-        draft.saving = false; draft.error = true; draft.message = error.message + '；输入已保留';
+        pending.saving = false; pending.error = true; pending.message = error.message + '；输入已保留';
         tapdNotice.textContent = '有 TAPD 链接尚未保存，请核对对应行的提示。';
       }
       (tapdRefresh.get(id) || update)();
     }
-    input.addEventListener('blur', save);
-    input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); input.blur(); } });
-    retry.onclick = save;
-    cancel.onclick = () => { tapdDrafts.delete(id); input.value = edits[id]?.tapdUrl || ''; update(); };
-    cell.addEventListener('click', event => event.stopPropagation());
-    tapdRefresh.set(id, update);
-    append(cell, input, hint, open, append(el('div', 'demo-actions'), retry, cancel)); update();
-    return cell;
+    function update() {
+      cell.replaceChildren();
+      const pending = tapdDrafts.get(id), values = pending?.values ?? TapdLinks.read(edits[id]);
+      const heading = el('div', 'mo-links-heading');
+      append(heading, el('span', '', '关联链接'), el('span', 'mo-link-count', values.filter(Boolean).length + ' 条'));
+      cell.appendChild(heading);
+      (values.length ? values : ['']).forEach((value,index) => {
+        const entry = el('div','mo-link-entry'), row = el('div','mo-link-row');
+        const input = el('input','mo-tapd-input');
+        input.type = 'url'; input.placeholder = 'https://www.tapd.cn/…'; input.maxLength = 2048;
+        input.value = value; input.autocomplete = 'off'; input.spellcheck = false;
+        input.disabled = poReadOnly || !!pending?.saving;
+        input.setAttribute('aria-label', clause.label + '的第 ' + (index+1) + ' 条 TAPD 链接');
+        input.setAttribute('aria-invalid', String(!!pending?.error));
+        const remove = el('button','mo-link-remove','×'); remove.type = 'button';
+        remove.setAttribute('aria-label','移除' + clause.label + '的第 ' + (index+1) + ' 条 TAPD 链接');
+        remove.title = '移除此链接'; remove.disabled = poReadOnly || !!pending?.saving;
+        // Keep the click target mounted when a URL input loses focus.
+        remove.addEventListener('mousedown',event => event.preventDefault());
+        remove.onclick = () => { const d = draft(); d.values.splice(index,1); update(); save(); };
+        input.addEventListener('input', () => {
+          const d = draft(); d.values[index] = input.value; d.message = '尚未保存'; d.error = false;
+          cell.querySelector('.mo-tapd-hint').textContent = d.message;
+          cell.querySelectorAll('.mo-tapd-open').forEach(link => link.hidden = true);
+        });
+        input.addEventListener('blur',save);
+        input.addEventListener('keydown',event => { if(event.key === 'Enter') { event.preventDefault(); input.blur(); } });
+        append(row, el('span','mo-link-number',String(index+1)),input,remove); entry.appendChild(row);
+        let url = ''; try { url = TapdLinks.normalize(value); } catch {}
+        if(url && !pending) {
+          const open = el('a','mo-tapd-open','打开 ↗'); open.href = url; open.target = '_blank'; open.rel = 'noopener noreferrer'; entry.appendChild(open);
+        }
+        cell.appendChild(entry);
+      });
+      const add = el('button','mo-link-add','＋ 添加 TAPD 链接'); add.type = 'button'; add.disabled = poReadOnly || !!pending?.saving;
+      add.addEventListener('mousedown',event => event.preventDefault());
+      add.onclick = () => {
+        const d = draft(); if(!d.values.length) d.values.push(''); d.values.push(''); update();
+        const inputs = cell.querySelectorAll('input'); inputs[inputs.length-1].focus();
+      };
+      const hint = el('span','mo-tapd-hint',pending?.message || (values.length ? '已保存到服务器' : '未填写'));
+      hint.setAttribute('role','status');
+      const retry = el('button','mo-filter','保存链接'), cancel = el('button','mo-filter','撤销');
+      retry.type = cancel.type = 'button'; retry.hidden = cancel.hidden = !pending || !!pending.saving;
+      retry.addEventListener('mousedown',event => event.preventDefault());
+      cancel.addEventListener('mousedown',event => event.preventDefault());
+      retry.onclick = save; cancel.onclick = () => { tapdDrafts.delete(id); update(); };
+      append(cell,add,hint,append(el('div','demo-actions'),retry,cancel));
+    }
+    tapdRefresh.set(id,update); update(); return cell;
   }
   function renderRows() {
     tbody.replaceChildren();
